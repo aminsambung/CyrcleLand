@@ -168,7 +168,7 @@ fun CircelLandUI() {
                 // 🔥 FITUR BARU: Swipe Vertikal dari Mode Expanded
                 .pointerInput(playlistOpen) {
                     detectVerticalDragGestures(
-                        onDragEnd = { _, _ ->
+                        onDragEnd = {
                             if (!playlistOpen) {
                                 // Ditarik ke bawah untuk membuka playlist (hanya jika mode music dan tidak collapsed)
                                 if (mode == IslandMode.MUSIC && !isCollapsed) {
