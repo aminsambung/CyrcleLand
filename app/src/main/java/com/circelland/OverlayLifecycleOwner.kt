@@ -1,4 +1,4 @@
-package com.example.dynamicisland
+package com.example.circelland
 
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
