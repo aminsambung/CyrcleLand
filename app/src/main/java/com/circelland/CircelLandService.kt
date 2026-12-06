@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -24,6 +25,7 @@ class CircelLandService : Service() {
     private lateinit var windowManager: WindowManager
     private lateinit var composeView: ComposeView
     private lateinit var lifecycleOwner: OverlayLifecycleOwner
+    private lateinit var layoutParams: WindowManager.LayoutParams
 
     override fun onCreate() {
         super.onCreate()
@@ -86,11 +88,46 @@ class CircelLandService : Service() {
             onResume()
         }
 
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+
+        // Inisialisasi layoutParams (Digunakan agar bisa di-update nanti)
+        layoutParams = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            type,
+            // Tambahkan FLAG_NOT_TOUCH_MODAL agar sentuhan luar bisa tembus
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                    or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                    or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP
+            y = 40
+        }
+
         composeView = ComposeView(this).apply {
             setViewTreeLifecycleOwner(lifecycleOwner)
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setContent {
                 val isVisible = LandState.isVisible.value
+                
+                // 🔥 LOGIKA BARU: Mengatur FLAG_NOT_TOUCHABLE secara dinamis
+                LaunchedEffect(isVisible) {
+                    if (isVisible) {
+                        // Jika Island muncul, aktifkan sentuhan di area overlay
+                        layoutParams.flags = layoutParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+                    } else {
+                        // Jika Island hilang, biarkan sentuhan tembus ke bawah
+                        layoutParams.flags = layoutParams.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                    }
+                    windowManager.updateViewLayout(composeView, layoutParams)
+                }
+
                 AnimatedVisibility(
                     visible = isVisible,
                     enter = fadeIn() + slideInVertically { -it },
@@ -101,26 +138,7 @@ class CircelLandService : Service() {
             }
         }
 
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        else
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
-
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-                    or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP
-            y = 40
-        }
-
-        windowManager.addView(composeView, params)
+        windowManager.addView(composeView, layoutParams)
     }
 
     override fun onDestroy() {
