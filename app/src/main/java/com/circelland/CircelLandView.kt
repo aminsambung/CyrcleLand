@@ -50,8 +50,8 @@ private val ISLAND_CORNER_RADIUS = 24.dp
 @Composable
 fun CircelLandUI() {
     val context = LocalContext.current
-    val mode = IslandState.mode.value
-    val isCollapsed = IslandState.shouldShowCollapsed()
+    val mode = LandState.mode.value
+    val isCollapsed = LandState.shouldShowCollapsed()
 
     // Animasi pergerakan kapsul saat di-swipe
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -65,13 +65,13 @@ fun CircelLandUI() {
         label = "drag_offset"
     )
 
-    val rawAlpha = IslandState.glassAlpha.value
-    val borderAlpha = IslandState.borderAlpha.value
-    val colorTop = Color(IslandState.islandColor.value)
-    val colorBottom = Color(IslandState.islandColorBottom.value)
-    val useGradient = IslandState.useGradient.value
+    val rawAlpha = LandState.glassAlpha.value
+    val borderAlpha = LandState.borderAlpha.value
+    val colorTop = Color(LandState.islandColor.value)
+    val colorBottom = Color(LandState.islandColorBottom.value)
+    val useGradient = LandState.useGradient.value
 
-    val glassAlpha = if (isDarkColor(IslandState.islandColor.value)) {
+    val glassAlpha = if (isDarkColor(LandState.islandColor.value)) {
         maxOf(rawAlpha, 0.6f)
     } else {
         rawAlpha
@@ -123,7 +123,7 @@ fun CircelLandUI() {
                 .border(
                     width = 0.5.dp,
                     color = Color.White.copy(
-                        alpha = if (isDarkColor(IslandState.islandColor.value)) maxOf(borderAlpha, 0.25f) else borderAlpha
+                        alpha = if (isDarkColor(LandState.islandColor.value)) maxOf(borderAlpha, 0.25f) else borderAlpha
                     ),
                     shape = islandShape
                 )
@@ -131,19 +131,19 @@ fun CircelLandUI() {
                     detectTapGestures(
                         onTap = {
                             if (isCollapsed) {
-                                IslandState.toggleCollapse()
+                                LandState.toggleCollapse()
                             } else {
                                 if (mode == IslandMode.MUSIC) {
                                     MediaControlBridge.playPause()
                                 } else if (mode == IslandMode.IDLE) {
                                     if (!IslandState.musicInfo.value.isEmpty) {
-                                        IslandState.showMusic()
+                                        LandState.showMusic()
                                     }
                                 }
                             }
                         },
                         onDoubleTap = {
-                            if (mode == IslandMode.MUSIC) IslandState.toggleCollapse()
+                            if (mode == IslandMode.MUSIC) LandState.toggleCollapse()
                         },
                         onLongPress = {
                             if (mode == IslandMode.MUSIC) openMusicApp(context)
@@ -211,7 +211,7 @@ private fun IdleContent() {
 // ============================================
 @Composable
 private fun MiniMusicContent() {
-    val music = IslandState.musicInfo.value
+    val music = LandState.musicInfo.value
     Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -237,7 +237,7 @@ private fun MiniMusicContent() {
 // ============================================
 @Composable
 private fun MusicContent() {
-    val music = IslandState.musicInfo.value
+    val music = LandState.musicInfo.value
     Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -317,7 +317,7 @@ private fun EqualizerBars() {
 // HELPER — Buka app musik
 // ============================================
 private fun openMusicApp(context: Context) {
-    val packageName = IslandState.musicInfo.value.packageName
+    val packageName = LandState.musicInfo.value.packageName
     if (packageName.isNotEmpty()) {
         context.packageManager.getLaunchIntentForPackage(packageName)?.let { intent ->
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
@@ -344,8 +344,8 @@ private fun openMusicApp(context: Context) {
 @Composable
 fun PreviewMusic() {
     Box(Modifier.padding(20.dp)) {
-        IslandState.mode.value = IslandMode.MUSIC
-        IslandState.musicInfo.value = MusicInfo(
+        LandState.mode.value = IslandMode.MUSIC
+        LandState.musicInfo.value = MusicInfo(
             title = "Perfect", artist = "Ed Sheeran", isPlaying = true
         )
         CircelLandUI()
