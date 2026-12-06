@@ -29,11 +29,11 @@ class CircelLandService : Service() {
         super.onCreate()
 
         // Load preferensi warna
-        IslandState.glassAlpha.value = IslandPreferences.getGlassAlpha(this)
-        IslandState.borderAlpha.value = IslandPreferences.getBorderAlpha(this)
-        IslandState.islandColor.value = IslandPreferences.getIslandColor(this)
-        IslandState.islandColorBottom.value = IslandPreferences.getIslandColorBottom(this)
-        IslandState.useGradient.value = IslandPreferences.getUseGradient(this)
+        LandState.glassAlpha.value = IslandPreferences.getGlassAlpha(this)
+        LandState.borderAlpha.value = IslandPreferences.getBorderAlpha(this)
+        LandState.islandColor.value = IslandPreferences.getIslandColor(this)
+        LandState.islandColorBottom.value = IslandPreferences.getIslandColorBottom(this)
+        LandState.useGradient.value = IslandPreferences.getUseGradient(this)
 
         startForegroundNotification()
         createOverlay()
@@ -90,7 +90,7 @@ class CircelLandService : Service() {
             setViewTreeLifecycleOwner(lifecycleOwner)
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setContent {
-                val isVisible = IslandState.isVisible.value
+                val isVisible = LandState.isVisible.value
                 AnimatedVisibility(
                     visible = isVisible,
                     enter = fadeIn() + slideInVertically { -it },
