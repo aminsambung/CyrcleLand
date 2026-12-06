@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.dynamicisland" // Biarkan (tidak wajib diubah)
+    namespace = "com.example.circelland" // Biarkan (tidak wajib diubah)
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.dynamicisland"
+        applicationId = "com.example.circelland"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
