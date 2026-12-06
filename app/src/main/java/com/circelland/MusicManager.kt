@@ -30,7 +30,7 @@ object MusicManager {
                         isPlaying = playing
                         if (songs.isNotEmpty() && currentIndex in songs.indices) {
                             val currentSong = songs[currentIndex]
-                            IslandState.updateMusic(
+                            LandState.updateMusic(
                                 MusicInfo(
                                     title = currentSong.title,
                                     artist = currentSong.artist,
@@ -103,7 +103,7 @@ object MusicManager {
                 exo.play()
             }
             
-            IslandState.updateMusic(
+            LandState.updateMusic(
                 MusicInfo(
                     title = song.title,
                     artist = song.artist,
@@ -139,6 +139,6 @@ object MusicManager {
         player?.stop()
         player?.clearMediaItems()
         isPlaying = false
-        IslandState.reset() // Ini akan menyembunyikan Island
+        LandState.reset() // Ini akan menyembunyikan Island
     }
 }
