@@ -9,11 +9,11 @@
 -keep class com.example.circelland.Song { *; }
 
 # Keep service (WAJIB — kalau tidak, service mati)
--keep class com.example.dynamicisland.CircelLandService { *; }
--keep class com.example.dynamicisland.OverlayLifecycleOwner { *; }
+-keep class com.example.circelland.CircelLandService { *; }
+-keep class com.example.circelland.OverlayLifecycleOwner { *; }
 
 # Keep MusicManager (WAJIB — agar ExoPlayer tidak crash)
--keep class com.example.dynamicisland.MusicManager { *; }
+-keep class com.example.circelland.MusicManager { *; }
 
 # ============================================
 # COMPOSE
