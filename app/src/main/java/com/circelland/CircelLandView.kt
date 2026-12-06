@@ -52,7 +52,6 @@ private val ISLAND_CORNER_RADIUS = 24.dp
 // ============================================
 // STATE KHUSUS UI ISLAND
 // ============================================
-// State untuk mengetahui apakah daftar lagu sedang terbuka atau tidak
 var isPlaylistExpanded = mutableStateOf(false)
 
 @Composable
@@ -204,18 +203,24 @@ fun CircelLandUI() {
                             onDragStart = { totalDrag = 0f },
                             onDragEnd = {
                                 LandState.resetCollapseTimer()
+                                
+                                // Logika untuk pindah lagu
                                 if (mode == IslandMode.MUSIC) {
                                     when {
                                         totalDrag < -80f -> MusicManager.prev(context)
                                         totalDrag > 80f -> MusicManager.next(context)
                                     }
                                 }
+                                
+                                // 🔥 KUNCI PERBAIKAN: Selalu kembalikan kapsul ke tengah
                                 totalDrag = 0f
-                                dragOffset = 0f
+                                dragOffset = 0f 
                             },
                             onHorizontalDrag = { _, dragAmount ->
                                 totalDrag += dragAmount
-                                dragOffset += dragAmount * 0.5f
+                                // Batasi pergeseran maksimal agar tidak keluar layar
+                                val newOffset = dragOffset + (dragAmount * 0.5f)
+                                dragOffset = newOffset.coerceIn(-150f, 150f) 
                             }
                         )
                     }
