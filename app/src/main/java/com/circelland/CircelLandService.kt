@@ -94,12 +94,11 @@ class CircelLandService : Service() {
             @Suppress("DEPRECATION")
             WindowManager.LayoutParams.TYPE_PHONE
 
-        // Inisialisasi layoutParams (Digunakan agar bisa di-update nanti)
+        // Inisialisasi layoutParams
         layoutParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
-            // Tambahkan FLAG_NOT_TOUCH_MODAL agar sentuhan luar bisa tembus
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                     or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                     or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
@@ -116,16 +115,19 @@ class CircelLandService : Service() {
             setContent {
                 val isVisible = LandState.isVisible.value
                 
-                // 🔥 LOGIKA BARU: Mengatur FLAG_NOT_TOUCHABLE secara dinamis
+                // 🔥 LOGIKA TOUCH-THROUGH
                 LaunchedEffect(isVisible) {
+                    // Gunakan referensi eksplisit ke class Service
+                    val params = this@CircelLandService.layoutParams
+                    
                     if (isVisible) {
-                        // Jika Island muncul, aktifkan sentuhan di area overlay
-                        layoutParams.flags = layoutParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+                        // Jika Island muncul, aktifkan sentuhan
+                        params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
                     } else {
                         // Jika Island hilang, biarkan sentuhan tembus ke bawah
-                        layoutParams.flags = layoutParams.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                     }
-                    windowManager.updateViewLayout(composeView, layoutParams)
+                    windowManager.updateViewLayout(composeView, params)
                 }
 
                 AnimatedVisibility(
