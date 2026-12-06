@@ -82,10 +82,10 @@ fun MainScreen() {
         }
     }
 
-    // Sync status musik dari IslandState
+    // Sync status musik dari LandState
     LaunchedEffect(Unit) {
         while (true) {
-            val m = IslandState.musicInfo.value
+            val m = LandState.musicInfo.value
             if (!m.isEmpty) {
                 isPlaying = m.isPlaying
                 if (currentSong == null || currentSong?.title != m.title) {
@@ -225,7 +225,7 @@ fun MainScreen() {
                             // Hentikan CircelLandService
                             context.stopService(Intent(context, CircelLandService::class.java))
                             serviceRunning = false
-                            IslandState.reset()
+                            LandState.reset()
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = serviceRunning
