@@ -16,10 +16,10 @@ object LandState {
     val isVisible = mutableStateOf(false)
 
     // Tampilan (Tetap dipertahankan untuk setelan warna)
-    val glassAlpha = mutableStateOf(IslandPreferences.DEFAULT_GLASS_ALPHA)
-    val borderAlpha = mutableStateOf(IslandPreferences.DEFAULT_BORDER_ALPHA)
-    val islandColor = mutableStateOf(IslandPreferences.DEFAULT_COLOR)
-    val islandColorBottom = mutableStateOf(IslandPreferences.DEFAULT_COLOR)
+    val glassAlpha = mutableStateOf(LandPreferences.DEFAULT_GLASS_ALPHA)
+    val borderAlpha = mutableStateOf(LandPreferences.DEFAULT_BORDER_ALPHA)
+    val islandColor = mutableStateOf(LandPreferences.DEFAULT_COLOR)
+    val islandColorBottom = mutableStateOf(LandPreferences.DEFAULT_COLOR)
     val useGradient = mutableStateOf(false)
 
     private val handler = Handler(Looper.getMainLooper())
