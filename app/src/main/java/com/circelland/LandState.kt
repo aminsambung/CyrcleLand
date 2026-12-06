@@ -29,12 +29,12 @@ object LandState {
     private const val PAUSE_HIDE_DELAY_MS = 3_000L
 
     // ==================== VISIBILITY ====================
-    fun showIsland() {
+    fun showLand() {
         isVisible.value = true
         cancelHideTimer()
     }
 
-    fun hideIsland() {
+    fun hideLand() {
         isVisible.value = false
         cancelHideTimer()
     }
@@ -70,7 +70,7 @@ object LandState {
         }
 
         if (info.isPlaying && !info.isEmpty) {
-            showIsland()
+            showLand()
         } else if (!info.isEmpty) {
             scheduleHide(PAUSE_HIDE_DELAY_MS)
         } else {
@@ -81,7 +81,7 @@ object LandState {
     // ==================== MANUAL COLLAPSE ====================
     fun toggleCollapse() {
         isManuallyCollapsed.value = !isManuallyCollapsed.value
-        showIsland()
+        showLand()
     }
 
     fun shouldShowCollapsed(): Boolean {
