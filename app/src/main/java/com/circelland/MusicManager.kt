@@ -42,7 +42,7 @@ object MusicManager {
 
                     override fun onPlaybackStateChanged(state: Int) {
                         if (state == Player.STATE_ENDED) {
-                            next(context) // Ganti playNext jadi next
+                            next(context)
                         }
                     }
                 })
@@ -113,14 +113,12 @@ object MusicManager {
         }
     }
 
-    // Diubah namanya menjadi next() agar cocok dengan MainActivity
     fun next(context: Context) {
         if (songs.isEmpty()) return
         val nextIndex = (currentIndex + 1) % songs.size
         playSong(context, nextIndex)
     }
 
-    // Diubah namanya menjadi prev() agar cocok dengan MainActivity
     fun prev(context: Context) {
         if (songs.isEmpty()) return
         val prevIndex = if (currentIndex - 1 < 0) songs.size - 1 else currentIndex - 1
@@ -137,12 +135,10 @@ object MusicManager {
         }
     }
 
-    // Ditambahkan parameter context agar cocok dengan MainActivity, dan reset IslandState
-    fun stop(context: Context) {
+    fun stop() {
         player?.stop()
         player?.clearMediaItems()
         isPlaying = false
-        // Reset Dynamic Island ke keadaan semula (Idle)
-        IslandState.reset() 
+        IslandState.reset() // Ini akan menyembunyikan Island
     }
 }
