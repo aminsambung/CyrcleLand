@@ -1,10 +1,10 @@
 name: Generate Android Icons
 
 on:
-  workflow_dispatch: # Bisa dijalankan manual dari tab Actions
+  workflow_dispatch: 
   push:
     paths:
-      - 'icon_source.png' # Otomatis jalan jika kamu mengunggah/mengubah file icon_source.png
+      - 'icon_source.png' 
 
 jobs:
   generate-icons:
@@ -14,46 +14,40 @@ jobs:
       - name: 📥 Checkout repository
         uses: actions/checkout@v4
 
+      # TAMBAHKAN BARIS INI UNTUK INSTAL IMAGEMAGICK
+      - name: 🛠️ Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
+
       - name: 🖼️ Generate Mipmap Icons (ImageMagick)
         run: |
-          # Pastikan file sumber ada
           if [ ! -f "icon_source.png" ]; then
             echo "Error: icon_source.png tidak ditemukan di root folder!"
             exit 1
           fi
-
-          # Ukuran standar Android (dalam piksel)
-          # mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192
           
-          echo "Membuat folder mipmap..."
           mkdir -p app/src/main/res/mipmap-mdpi
           mkdir -p app/src/main/res/mipmap-hdpi
           mkdir -p app/src/main/res/mipmap-xhdpi
           mkdir -p app/src/main/res/mipmap-xxhdpi
           mkdir -p app/src/main/res/mipmap-xxxhdpi
 
-          echo "Mengubah ukuran gambar..."
           convert icon_source.png -resize 48x48 app/src/main/res/mipmap-mdpi/ic_launcher.png
           convert icon_source.png -resize 72x72 app/src/main/res/mipmap-hdpi/ic_launcher.png
           convert icon_source.png -resize 96x96 app/src/main/res/mipmap-xhdpi/ic_launcher.png
           convert icon_source.png -resize 144x144 app/src/main/res/mipmap-xxhdpi/ic_launcher.png
           convert icon_source.png -resize 192x192 app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           
-          # Buat versi bulat (round) dengan crop melingkar (Opsional)
-          convert icon_source.png -resize 48x48 app/src/main/res/mipmap-mdpi/ic_launcher_round.png
-          convert icon_source.png -resize 72x72 app/src/main/res/mipmap-hdpi/ic_launcher_round.png
-          convert icon_source.png -resize 96x96 app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
-          convert icon_source.png -resize 144x144 app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
-          convert icon_source.png -resize 192x192 app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
-
-          echo "Selesai membuat icon!"
+          cp app/src/main/res/mipmap-mdpi/ic_launcher.png app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          cp app/src/main/res/mipmap-hdpi/ic_launcher.png app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+          cp app/src/main/res/mipmap-xhdpi/ic_launcher.png app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+          cp app/src/main/res/mipmap-xxhdpi/ic_launcher.png app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
 
       - name: 💾 Commit dan Push Perubahan
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add app/src/main/res/mipmap-*
-          # Cek apakah ada perubahan sebelum commit
           if git diff --staged --quiet; then
             echo "Tidak ada perubahan ukuran icon."
           else
