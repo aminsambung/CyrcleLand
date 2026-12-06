@@ -18,15 +18,22 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -36,13 +43,30 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 
+// ============================================
+// PALET WARNA PREMIUM
+// ============================================
+val BgDark = Color(0xFF0A0A0A) // Hitam pekat
+val SurfaceDark = Color(0xFF1A1A1C) // Kartu abu gelap
+val AccentNeon = Color(0xFF1DB954) // Hijau Spotify
+val AccentGradientEnd = Color(0xFF14833B) // Hijau Gelap
+val TextPrimary = Color(0xFFFFFFFF)
+val TextSecondary = Color(0xFF8E8E93)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    MainScreen()
+            // Memaksa aplikasi menggunakan tema gelap
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    background = BgDark,
+                    surface = SurfaceDark,
+                    primary = AccentNeon
+                )
+            ) {
+                Surface(modifier = Modifier.fillMaxSize(), color = BgDark) {
+                    PremiumMainScreen()
                 }
             }
         }
@@ -51,44 +75,34 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen() {
+fun PremiumMainScreen() {
     val context = LocalContext.current
-
-    // State Status
     var hasOverlay by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var serviceRunning by remember { mutableStateOf(false) }
-    var showMenu by remember { mutableStateOf(false) }
-
-    // State Pemutar Musik
+    
     var showPlaylistSheet by remember { mutableStateOf(false) }
     var musicList by remember { mutableStateOf<List<Song>>(emptyList()) }
     var currentSong by remember { mutableStateOf<Song?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
 
-    // Launcher Izin Membaca File Audio (Android 13+)
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
             musicList = MusicManager.scanMusic(context)
-            if (musicList.isNotEmpty()) {
-                showPlaylistSheet = true
-            } else {
-                Toast.makeText(context, "Tidak ada musik di HP", Toast.LENGTH_SHORT).show()
-            }
-        } else {
-            Toast.makeText(context, "Izin baca musik ditolak!", Toast.LENGTH_SHORT).show()
+            if (musicList.isNotEmpty()) showPlaylistSheet = true
         }
     }
 
-    // Sync status musik dari LandState
+    // Sinkronisasi state musik & overlay
     LaunchedEffect(Unit) {
         while (true) {
+            hasOverlay = Settings.canDrawOverlays(context)
             val m = LandState.musicInfo.value
             if (!m.isEmpty) {
                 isPlaying = m.isPlaying
-                if (currentSong == null || currentSong?.title != m.title) {
+                if (currentSong?.title != m.title) {
                     musicList.firstOrNull { it.title == m.title }?.let { currentSong = it }
                 }
             } else {
@@ -103,56 +117,20 @@ fun MainScreen() {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        "🎵 CircelLand",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.MusicNote, contentDescription = null, tint = AccentNeon)
+                        Spacer(Modifier.width(8.dp))
+                        Text("CircelLand", fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = TextPrimary)
+                    }
                 },
                 actions = {
-                    IconButton(onClick = { showMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Menu")
-                    }
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("⚙️ Setelan") },
-                            onClick = {
-                                showMenu = false
-                                try {
-                                    context.startActivity(Intent(context, SettingsActivity::class.java))
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, "Halaman Setelan belum siap", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("🎨 Warna Island") },
-                            onClick = {
-                                showMenu = false
-                                try {
-                                    context.startActivity(Intent(context, ColorSettingsActivity::class.java))
-                                } catch (e: Exception) {}
-                            }
-                        )
-                        HorizontalDivider()
-                        DropdownMenuItem(
-                            text = { Text("ℹ️ Tentang") },
-                            onClick = {
-                                showMenu = false
-                                try {
-                                    context.startActivity(Intent(context, AboutActivity::class.java))
-                                } catch (e: Exception) {}
-                            }
-                        )
+                    IconButton(onClick = {
+                        try { context.startActivity(Intent(context, SettingsActivity::class.java)) } catch (_: Exception) {}
+                    }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "Menu", tint = TextPrimary)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
     ) { padding ->
@@ -161,246 +139,205 @@ fun MainScreen() {
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 20.dp),
         ) {
-            Text(
-                "Pemutar musik overlay ala Dynamic Island",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
-            )
+            Spacer(Modifier.height(10.dp))
 
-            Spacer(Modifier.height(24.dp))
-
-            // ================= SETUP CARD =================
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("⚙️ Setup Layanan", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(12.dp))
-
-                    StatusRow("Izin Overlay", hasOverlay)
-                    Spacer(Modifier.height(8.dp))
-                    StatusRow("Service Aktif", serviceRunning)
-
-                    Spacer(Modifier.height(16.dp))
-
-                    Button(
-                        onClick = {
-                            if (!Settings.canDrawOverlays(context)) {
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                        Uri.parse("package:${context.packageName}")
-                                    )
-                                )
-                            }
-                        },
+            // ================= KARTU NOW PLAYING (Eksklusif) =================
+            val song = currentSong
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = if (song != null) listOf(AccentNeon, AccentGradientEnd) 
+                                     else listOf(SurfaceDark, SurfaceDark)
+                        )
+                    )
+                    .padding(24.dp)
+            ) {
+                Column {
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !hasOverlay
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(if (hasOverlay) "✅ Overlay diizinkan" else "1. Izinkan Overlay")
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Button(
-                        onClick = {
-                            // Panggil CircelLandService
-                            val intent = Intent(context, CircelLandService::class.java)
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                context.startForegroundService(intent)
-                            } else {
-                                context.startService(intent)
-                            }
-                            serviceRunning = true
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = hasOverlay && !serviceRunning
-                    ) { Text("2. Aktifkan CircelLand") }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    OutlinedButton(
-                        onClick = {
-                            // Hentikan CircelLandService
-                            context.stopService(Intent(context, CircelLandService::class.java))
-                            serviceRunning = false
-                            LandState.reset()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = serviceRunning
-                    ) { Text("Matikan Service") }
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            // ================= PEMUTAR MUSIK CARD =================
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("🎧 Now Playing", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(12.dp))
-
-                    // --- Now Playing Box ---
-                    val song = currentSong
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF1DB954).copy(alpha = 0.12f))
-                            .padding(16.dp)
-                    ) {
-                        Column {
-                            Text(
-                                text = song?.title ?: "Belum ada lagu",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = if (song != null) Color.Unspecified else Color.Gray
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = song?.artist ?: "Pilih lagu dari memori HP",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            Text(
-                                text = if (song != null) {
-                                    if (isPlaying) "▶️ Sedang diputar" else "⏸️ Dijeda"
-                                } else "⏹️ Idle",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isPlaying) Color(0xFF1DB954) else Color.Gray
-                            )
+                        Text(
+                            "NOW PLAYING",
+                            color = if (song != null) Color.Black.copy(alpha = 0.6f) else TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                        if (song != null) {
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(Color.Black))
                         }
                     }
+                    
+                    Spacer(Modifier.height(24.dp))
+                    
+                    Text(
+                        song?.title ?: "Belum ada lagu",
+                        color = if (song != null) Color.Black else TextPrimary,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        song?.artist ?: "Pilih dari memori HP",
+                        color = if (song != null) Color.Black.copy(alpha = 0.7f) else TextSecondary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(24.dp))
 
-                    // --- Tombol Pilih Musik ---
-                    Button(
-                        onClick = {
-                            MusicManager.initPlayer(context)
-
-                            val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                Manifest.permission.READ_MEDIA_AUDIO
-                            } else {
-                                Manifest.permission.READ_EXTERNAL_STORAGE
-                            }
-
-                            if (ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED) {
-                                permissionLauncher.launch(permission)
-                            } else {
-                                musicList = MusicManager.scanMusic(context)
-                                if (musicList.isNotEmpty()) {
-                                    showPlaylistSheet = true
-                                } else {
-                                    Toast.makeText(context, "Tidak ada musik di HP", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6B9D)),
-                        enabled = serviceRunning
-                    ) {
-                        Text("🎸 Pilih & Putar Musik dari HP")
-                    }
-
-                    Spacer(Modifier.height(16.dp))
-
-                    // --- Kontrol Pemutar ---
+                    // Tombol Kontrol
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FilledTonalButton(
+                        IconButton(
                             onClick = { MusicManager.prev(context) },
-                            enabled = serviceRunning && song != null,
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-                        ) { Text("⏮") }
+                            enabled = serviceRunning && song != null
+                        ) {
+                            Icon(Icons.Default.SkipPrevious, contentDescription = "Prev", tint = if (song != null) Color.Black else TextSecondary)
+                        }
+                        
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(CircleShape)
+                                .background(if (song != null) Color.Black else SurfaceDark)
+                                .clickable(enabled = serviceRunning && song != null) {
+                                    MusicManager.togglePlayPause(context)
+                                    isPlaying = !isPlaying
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = "Play/Pause",
+                                tint = if (song != null) AccentNeon else TextSecondary,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
 
-                        Button(
-                            onClick = {
-                                MusicManager.togglePlayPause(context)
-                                isPlaying = !isPlaying
-                            },
-                            enabled = serviceRunning && song != null,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
-                        ) { Text(if (isPlaying) "⏸" else "▶️") }
-
-                        FilledTonalButton(
+                        IconButton(
                             onClick = { MusicManager.next(context) },
-                            enabled = serviceRunning && song != null,
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-                        ) { Text("⏭") }
+                            enabled = serviceRunning && song != null
+                        ) {
+                            Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = if (song != null) Color.Black else TextSecondary)
+                        }
                     }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    OutlinedButton(
-                        onClick = {
-                            // Parameter context dihapus
-                            MusicManager.stop()
-                            currentSong = null
-                            isPlaying = false
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = serviceRunning && song != null
-                    ) { Text("⏹ Hentikan & Tutup Island") }
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
 
-            Text(
-                "Tips:\n" +
-                        "• Tap ⋮ (3-titik) kanan atas untuk Setelan\n" +
-                        "• Atur warna di Setelan → Warna Island\n" +
-                        "• Fitur ini 100% fokus pada pemutar musik",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
-
-            Spacer(Modifier.height(24.dp))
-
-            // FOOTER
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            // Tombol Pilih Lagu
+            Button(
+                onClick = {
+                    MusicManager.initPlayer(context)
+                    val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) 
+                        Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+                    
+                    if (ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED) {
+                        permissionLauncher.launch(permission)
+                    } else {
+                        musicList = MusicManager.scanMusic(context)
+                        if (musicList.isNotEmpty()) showPlaylistSheet = true
+                        else Toast.makeText(context, "Musik tidak ditemukan", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = SurfaceDark, contentColor = AccentNeon),
+                enabled = serviceRunning
             ) {
-                Box(
-                    modifier = Modifier
-                        .width(60.dp)
-                        .height(2.dp)
-                        .clip(RoundedCornerShape(1.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-                )
-                Spacer(Modifier.height(12.dp))
-
-                Text(
-                    "Made by Aminsambung",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 14.sp
-                )
-                Spacer(Modifier.height(4.dp))
-
-                Text(
-                    "CircelLand Music v1.0",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
-                    fontSize = 10.sp
-                )
+                Icon(Icons.Default.MusicNote, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Pilih Lagu", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
 
+            Spacer(Modifier.height(32.dp))
+
+            // ================= KARTU SETUP =================
+            Text("Layanan Sistem", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(20.dp)) {
+                    // Status Overlay
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Izin Overlay", color = TextPrimary, fontWeight = FontWeight.Medium)
+                        StatusBadge(isActive = hasOverlay)
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Divider(color = Color.White.copy(alpha = 0.05f))
+                    Spacer(Modifier.height(16.dp))
+                    // Status Service
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Status Service", color = TextPrimary, fontWeight = FontWeight.Medium)
+                        StatusBadge(isActive = serviceRunning)
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+
+                    if (!hasOverlay) {
+                        Button(
+                            onClick = {
+                                context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
+                            },
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = AccentNeon, contentColor = Color.Black)
+                        ) {
+                            Text("Izinkan Overlay", fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                if (!serviceRunning) {
+                                    val intent = Intent(context, CircelLandService::class.java)
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
+                                    else context.startService(intent)
+                                    serviceRunning = true
+                                } else {
+                                    context.stopService(Intent(context, CircelLandService::class.java))
+                                    serviceRunning = false
+                                    LandState.reset()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (serviceRunning) Color(0xFFFF453A) else AccentNeon, 
+                                contentColor = if (serviceRunning) Color.White else Color.Black
+                            )
+                        ) {
+                            Text(if (serviceRunning) "Matikan Service" else "Aktifkan CircelLand", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(40.dp))
         }
     }
@@ -410,91 +347,81 @@ fun MainScreen() {
         ModalBottomSheet(
             onDismissRequest = { showPlaylistSheet = false },
             sheetState = sheetState,
-            containerColor = Color.White
+            containerColor = SurfaceDark,
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 32.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Pilih Lagu dari HP",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    TextButton(onClick = { showPlaylistSheet = false }) {
-                        Text("Tutup")
-                    }
-                }
-                HorizontalDivider()
-
+                Text(
+                    text = "Pustaka Musik",
+                    color = TextPrimary,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                )
+                
                 LazyColumn {
                     itemsIndexed(musicList) { index, song ->
                         val active = currentSong == song
-                        ListItem(
-                            headlineContent = {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(if (active) Color.White.copy(alpha = 0.05f) else Color.Transparent)
+                                .clickable {
+                                    MusicManager.playSong(context, index)
+                                    currentSong = song
+                                    isPlaying = true
+                                    showPlaylistSheet = false
+                                }
+                                .padding(horizontal = 24.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                if (active) "▶️" else "🎵",
+                                fontSize = 18.sp,
+                                modifier = Modifier.padding(end = 16.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     song.title,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    color = if (active) AccentNeon else TextPrimary,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (active) Color(0xFF1DB954) else Color.Unspecified
+                                    fontSize = 16.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis
                                 )
-                            },
-                            supportingContent = {
                                 Text(
                                     song.artist,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    color = TextSecondary,
+                                    fontSize = 13.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis
                                 )
-                            },
-                            leadingContent = {
-                                Text(
-                                    if (active && isPlaying) "▶️" else "🎵",
-                                    fontSize = 20.sp,
-                                    modifier = Modifier.padding(end = 8.dp)
-                                )
-                            },
-                            trailingContent = {
-                                if (active) {
-                                    Text("NOW", fontSize = 10.sp, color = Color(0xFF1DB954), fontWeight = FontWeight.Bold)
-                                }
-                            },
-                            modifier = Modifier.clickable {
-                                MusicManager.playSong(context, index)
-                                currentSong = song
-                                isPlaying = true
-                                showPlaylistSheet = false
                             }
-                        )
-                        HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
+                        }
                     }
                 }
             }
         }
     }
-
-    // Timer update status overlay
-    LaunchedEffect(Unit) {
-        while (true) {
-            hasOverlay = Settings.canDrawOverlays(context)
-            delay(1000)
-        }
-    }
 }
 
 @Composable
-private fun StatusRow(label: String, ok: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (ok) "🟢" else "🔴")
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+fun StatusBadge(isActive: Boolean) {
+    val color = if (isActive) AccentNeon else Color(0xFFFF453A)
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(color.copy(alpha = 0.15f))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = if (isActive) "AKTIF" else "MATI",
+            color = color,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.5.sp
+        )
     }
 }
