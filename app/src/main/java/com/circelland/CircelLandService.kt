@@ -29,11 +29,11 @@ class CircelLandService : Service() {
         super.onCreate()
 
         // Load preferensi warna
-        LandState.glassAlpha.value = IslandPreferences.getGlassAlpha(this)
-        LandState.borderAlpha.value = IslandPreferences.getBorderAlpha(this)
-        LandState.islandColor.value = IslandPreferences.getIslandColor(this)
-        LandState.islandColorBottom.value = IslandPreferences.getIslandColorBottom(this)
-        LandState.useGradient.value = IslandPreferences.getUseGradient(this)
+        LandState.glassAlpha.value = LandPreferences.getGlassAlpha(this)
+        LandState.borderAlpha.value = LandPreferences.getBorderAlpha(this)
+        LandState.islandColor.value = LandPreferences.getIslandColor(this)
+        LandState.islandColorBottom.value = LandPreferences.getIslandColorBottom(this)
+        LandState.useGradient.value = LandPreferences.getUseGradient(this)
 
         startForegroundNotification()
         createOverlay()
