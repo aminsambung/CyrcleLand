@@ -103,12 +103,12 @@ fun SettingsMenuScreen() {
                 subtitle = "Kembalikan ke pengaturan awal",
                 color = Color(0xFFFF3B30),
                 onClick = {
-                    IslandPreferences.resetAll(context)
-                    LandState.islandColor.value = IslandPreferences.DEFAULT_COLOR
-                    LandState.islandColorBottom.value = IslandPreferences.DEFAULT_COLOR
+                    LandPreferences.resetAll(context)
+                    LandState.islandColor.value = LandPreferences.DEFAULT_COLOR
+                    LandState.islandColorBottom.value = LandPreferences.DEFAULT_COLOR
                     LandState.useGradient.value = false
-                    LandState.glassAlpha.value = IslandPreferences.DEFAULT_GLASS_ALPHA
-                    LandState.borderAlpha.value = IslandPreferences.DEFAULT_BORDER_ALPHA
+                    LandState.glassAlpha.value = LandPreferences.DEFAULT_GLASS_ALPHA
+                    LandState.borderAlpha.value = LandPreferences.DEFAULT_BORDER_ALPHA
                 }
             )
 
