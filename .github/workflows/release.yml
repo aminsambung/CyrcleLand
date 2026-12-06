@@ -1,0 +1,81 @@
+name: Release CircelLand
+
+on:
+  push:
+    tags:
+      - 'v*'  # Trigger saat push tag seperti v1.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: 🚀 Create Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: ☕ Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 🐘 Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: 🔑 Grant gradlew permission
+        run: chmod +x ./gradlew
+
+      - name: 🔨 Build Release APK
+        run: ./gradlew assembleRelease
+
+      # Rename APK dengan versi tag
+      - name: 🏷️ Rename APK
+        run: |
+          mkdir -p release-artifacts
+          # Karena kita pakai splits ABI, ada 2 file APK (arm64 & armeabi)
+          # Kita rename satu per satu
+          for apk in app/build/outputs/apk/release/*.apk; do
+            filename=$(basename "$apk")
+            cp "$apk" "release-artifacts/circelland-${{ github.ref_name }}-$filename"
+          done
+
+      # Bikin GitHub Release + upload APK
+      - name: 📦 Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-artifacts/*.apk
+          name: CircelLand ${{ github.ref_name }}
+          body: |
+            ## 🎵 CircelLand ${{ github.ref_name }}
+
+            Aplikasi pemutar musik dengan overlay ala Dynamic Island iPhone 14 Pro.
+
+            ### ✨ Fitur
+            - 🎵 Pemutar musik dari memori HP (ExoPlayer)
+            - 🌊 Animasi morphing overlay yang smooth
+            - 🎨 Kustomisasi warna & transparansi Island
+            - ⏯️ Kontrol Play / Pause / Next / Prev
+            - 👆 Tap, double-tap, dan swipe gestures
+            - 🔄 Auto-hide saat jeda
+
+            ### 📥 Cara Install
+            1. Download APK yang sesuai dengan HP kamu:
+               - `arm64-v8a` → HP modern (2017+)
+               - `armeabi-v7a` → HP lama
+            2. Aktifkan **"Install from unknown sources"**
+            3. Install & buka aplikasi
+            4. Beri izin **"Izinkan Overlay"**
+            5. Beri izin **"Baca File Audio"**
+            6. Aktifkan service CircelLand
+            7. Pilih lagu → lihat Island muncul di atas layar!
+
+            ### ⚠️ Catatan
+            APK ini di-sign dengan debug key. Untuk publish ke Play Store, perlu signing key resmi.
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
