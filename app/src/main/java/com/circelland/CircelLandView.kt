@@ -52,17 +52,16 @@ private val ISLAND_CORNER_RADIUS = 24.dp
 // ============================================
 // STATE KHUSUS UI ISLAND
 // ============================================
-// Menyimpan status apakah daftar lagu sedang terbuka atau tidak
-var isPlaylistExpanded = mutableStateOf(false) 
+var isPlaylistExpanded = mutableStateOf(false)
 
 @Composable
 fun CircelLandUI() {
     val context = LocalContext.current
     val mode = LandState.mode.value
     val isCollapsed = LandState.shouldShowCollapsed()
-    val playlistOpen = isPlaylistExpanded.value // Baca status buka/tutup
+    val playlistOpen = isPlaylistExpanded.value
 
-    // Animasi pergerakan kapsul
+    // Animasi pergerakan kapsul horizontal
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val animatedOffset by animateFloatAsState(
         targetValue = dragOffset,
@@ -95,7 +94,7 @@ fun CircelLandUI() {
         else -> 130.dp
     }
     val targetHeight = when {
-        playlistOpen -> 380.dp // Tinggi maksimal untuk daftar lagu
+        playlistOpen -> 380.dp
         isCollapsed -> 36.dp
         mode == IslandMode.IDLE -> 36.dp
         mode == IslandMode.MUSIC -> 72.dp
@@ -142,8 +141,9 @@ fun CircelLandUI() {
                 .pointerInput(mode, isCollapsed, playlistOpen) {
                     detectTapGestures(
                         onTap = {
+                            LandState.resetCollapseTimer() // Reset timer
                             if (playlistOpen) {
-                                // Tap saat playlist terbuka tidak melakukan apa-apa
+                                // Tap saat playlist terbuka tidak melakukan apa-apa (dibiarkan)
                             } else if (isCollapsed) {
                                 LandState.toggleCollapse()
                             } else {
@@ -157,40 +157,39 @@ fun CircelLandUI() {
                             }
                         },
                         onDoubleTap = {
-                            // Hanya bisa collapse jika playlist tidak sedang terbuka
+                            LandState.resetCollapseTimer() // Reset timer
                             if (mode == IslandMode.MUSIC && !playlistOpen) LandState.toggleCollapse()
                         },
                         onLongPress = {
+                            LandState.resetCollapseTimer() // Reset timer
                             if (mode == IslandMode.MUSIC && !playlistOpen) openMusicApp(context)
                         }
                     )
                 }
-                // 🔥 FITUR BARU: Swipe Vertikal dari Mode Expanded
+                // 🔥 Swipe Vertikal (Tarik ke bawah untuk Playlist)
                 .pointerInput(playlistOpen) {
                     detectVerticalDragGestures(
                         onDragEnd = {
+                            LandState.resetCollapseTimer() // Reset timer
                             if (!playlistOpen) {
-                                // Ditarik ke bawah untuk membuka playlist (hanya jika mode music dan tidak collapsed)
                                 if (mode == IslandMode.MUSIC && !isCollapsed) {
                                     isPlaylistExpanded.value = true
                                 }
                             } else {
-                                // Ditarik ke atas untuk menutup playlist
                                 isPlaylistExpanded.value = false
                             }
                         },
-                        onVerticalDrag = { _, _ ->
-                            // Biarkan kosong (animasi mengikuti state target)
-                        }
+                        onVerticalDrag = { _, _ -> }
                     )
                 }
-                // Swipe Horizontal untuk Next/Prev
+                // Swipe Horizontal (Next/Prev)
                 .pointerInput(mode, playlistOpen) {
                     if (!playlistOpen) {
                         var totalDrag = 0f
                         detectHorizontalDragGestures(
                             onDragStart = { totalDrag = 0f },
                             onDragEnd = {
+                                LandState.resetCollapseTimer() // Reset timer
                                 if (mode == IslandMode.MUSIC) {
                                     when {
                                         totalDrag < -80f -> MusicManager.prev(context)
@@ -210,10 +209,8 @@ fun CircelLandUI() {
             contentAlignment = Alignment.Center
         ) {
             if (playlistOpen) {
-                // Tampilkan Daftar Lagu
                 PlaylistContent(context)
             } else {
-                // Tampilan Normal (Idle / Music / Collapsed)
                 if (isCollapsed) {
                     if (mode == IslandMode.MUSIC) MiniMusicContent() else IdleContent()
                 } else {
@@ -225,7 +222,7 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// PLAYLIST CONTENT (Tampilan Daftar Lagu)
+// PLAYLIST CONTENT
 // ============================================
 @Composable
 private fun PlaylistContent(context: Context) {
@@ -243,16 +240,15 @@ private fun PlaylistContent(context: Context) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Daftar Lagu", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            // Tombol tutup manual
             Text("✕", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.clickable {
+                LandState.resetCollapseTimer()
                 isPlaylistExpanded.value = false
             })
         }
         
         HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
 
-        // Daftar Lagu
-        val musicList = MusicManager.songs // Ambil dari MusicManager
+        val musicList = MusicManager.songs
         if (musicList.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Belum ada lagu", color = Color.Gray, fontSize = 12.sp)
@@ -271,7 +267,8 @@ private fun PlaylistContent(context: Context) {
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (isCurrent) Color.White.copy(alpha = 0.15f) else Color.Transparent)
                             .clickable {
-                                // Saat lagu dipilih, putar lagu & TUTUP PLAYLIST
+                                // Reset timer saat lagu dipilih
+                                LandState.resetCollapseTimer()
                                 MusicManager.playSong(context, index)
                                 isPlaylistExpanded.value = false 
                             }
@@ -308,7 +305,7 @@ private fun PlaylistContent(context: Context) {
 }
 
 // ============================================
-// FUNGSI HELPER LAINNYA (Tidak Berubah)
+// FUNGSI HELPER LAINNYA
 // ============================================
 private fun isDarkColor(colorLong: Long): Boolean {
     val r = ((colorLong shr 16) and 0xFF) / 255f
