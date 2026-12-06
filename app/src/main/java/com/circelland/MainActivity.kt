@@ -82,16 +82,18 @@ fun MainScreen() {
         }
     }
 
-    // Sync status musik dari IslandState (agar UI konsisten dengan overlay)
+    // Sync status musik dari IslandState
     LaunchedEffect(Unit) {
         while (true) {
-            val m = IslandState.music.value
-            if (m != null) {
+            val m = IslandState.musicInfo.value
+            if (!m.isEmpty) {
                 isPlaying = m.isPlaying
                 if (currentSong == null || currentSong?.title != m.title) {
-                    // best-effort sync — Song di musicList dicari berdasarkan judul
                     musicList.firstOrNull { it.title == m.title }?.let { currentSong = it }
                 }
+            } else {
+                isPlaying = false
+                currentSong = null
             }
             delay(800)
         }
@@ -102,7 +104,7 @@ fun MainScreen() {
             TopAppBar(
                 title = {
                     Text(
-                        "🌴 Cyrcelland",
+                        "🎵 CircelLand",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -135,15 +137,6 @@ fun MainScreen() {
                                 } catch (e: Exception) {}
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text("🎯 Notifikasi") },
-                            onClick = {
-                                showMenu = false
-                                try {
-                                    context.startActivity(Intent(context, NotificationSettingsActivity::class.java))
-                                } catch (e: Exception) {}
-                            }
-                        )
                         HorizontalDivider()
                         DropdownMenuItem(
                             text = { Text("ℹ️ Tentang") },
@@ -172,7 +165,7 @@ fun MainScreen() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "Overlay pill & pemutar musik ala iPhone",
+                "Pemutar musik overlay ala Dynamic Island",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.Gray
             )
@@ -182,7 +175,7 @@ fun MainScreen() {
             // ================= SETUP CARD =================
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("⚙️ Setup", style = MaterialTheme.typography.titleMedium)
+                    Text("⚙️ Setup Layanan", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(12.dp))
 
                     StatusRow("Izin Overlay", hasOverlay)
@@ -212,18 +205,8 @@ fun MainScreen() {
 
                     Button(
                         onClick = {
-                            context.startActivity(
-                                Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("2. Izinkan Akses Notifikasi") }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Button(
-                        onClick = {
-                            val intent = Intent(context, DynamicIslandService::class.java)
+                            // Panggil CircelLandService
+                            val intent = Intent(context, CircelLandService::class.java)
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 context.startForegroundService(intent)
                             } else {
@@ -233,13 +216,14 @@ fun MainScreen() {
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = hasOverlay && !serviceRunning
-                    ) { Text("3. Aktifkan Cyrcelland") }
+                    ) { Text("2. Aktifkan CircelLand") }
 
                     Spacer(Modifier.height(8.dp))
 
                     OutlinedButton(
                         onClick = {
-                            context.stopService(Intent(context, DynamicIslandService::class.java))
+                            // Hentikan CircelLandService
+                            context.stopService(Intent(context, CircelLandService::class.java))
                             serviceRunning = false
                             IslandState.reset()
                         },
@@ -254,7 +238,7 @@ fun MainScreen() {
             // ================= PEMUTAR MUSIK CARD =================
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("🎵 Pemutar Musik", style = MaterialTheme.typography.titleMedium)
+                    Text("🎧 Now Playing", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(12.dp))
 
                     // --- Now Playing Box ---
@@ -294,7 +278,7 @@ fun MainScreen() {
                         }
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(16.dp))
 
                     // --- Tombol Pilih Musik ---
                     Button(
@@ -325,7 +309,7 @@ fun MainScreen() {
                         Text("🎸 Pilih & Putar Musik dari HP")
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(16.dp))
 
                     // --- Kontrol Pemutar ---
                     Row(
@@ -334,9 +318,7 @@ fun MainScreen() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         FilledTonalButton(
-                            onClick = {
-                                MusicManager.prev(context)
-                            },
+                            onClick = { MusicManager.prev(context) },
                             enabled = serviceRunning && song != null,
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                         ) { Text("⏮") }
@@ -352,25 +334,24 @@ fun MainScreen() {
                         ) { Text(if (isPlaying) "⏸" else "▶️") }
 
                         FilledTonalButton(
-                            onClick = {
-                                MusicManager.next(context)
-                            },
+                            onClick = { MusicManager.next(context) },
                             enabled = serviceRunning && song != null,
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                         ) { Text("⏭") }
                     }
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(12.dp))
 
                     OutlinedButton(
                         onClick = {
-                            MusicManager.stop(context)
+                            // Parameter context dihapus
+                            MusicManager.stop()
                             currentSong = null
                             isPlaying = false
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = serviceRunning && song != null
-                    ) { Text("⏹ Stop & Reset ke Idle") }
+                    ) { Text("⏹ Hentikan & Tutup Island") }
                 }
             }
 
@@ -380,7 +361,7 @@ fun MainScreen() {
                 "Tips:\n" +
                         "• Tap ⋮ (3-titik) kanan atas untuk Setelan\n" +
                         "• Atur warna di Setelan → Warna Island\n" +
-                        "• Pastikan izin baca audio diberikan agar daftar lagu muncul",
+                        "• Fitur ini 100% fokus pada pemutar musik",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.Gray
             )
@@ -413,7 +394,7 @@ fun MainScreen() {
                 Spacer(Modifier.height(4.dp))
 
                 Text(
-                    "Cyrcelland v1.0",
+                    "CircelLand Music v1.0",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.Gray,
                     fontSize = 10.sp
