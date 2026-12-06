@@ -104,11 +104,11 @@ fun SettingsMenuScreen() {
                 color = Color(0xFFFF3B30),
                 onClick = {
                     IslandPreferences.resetAll(context)
-                    IslandState.islandColor.value = IslandPreferences.DEFAULT_COLOR
-                    IslandState.islandColorBottom.value = IslandPreferences.DEFAULT_COLOR
-                    IslandState.useGradient.value = false
-                    IslandState.glassAlpha.value = IslandPreferences.DEFAULT_GLASS_ALPHA
-                    IslandState.borderAlpha.value = IslandPreferences.DEFAULT_BORDER_ALPHA
+                    LandState.islandColor.value = IslandPreferences.DEFAULT_COLOR
+                    LandState.islandColorBottom.value = IslandPreferences.DEFAULT_COLOR
+                    LandState.useGradient.value = false
+                    LandState.glassAlpha.value = IslandPreferences.DEFAULT_GLASS_ALPHA
+                    LandState.borderAlpha.value = IslandPreferences.DEFAULT_BORDER_ALPHA
                 }
             )
 
