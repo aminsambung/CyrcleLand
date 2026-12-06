@@ -1,4 +1,4 @@
-package com.example.dynamicisland
+package com.example.circelland
 
 import android.Manifest
 import android.content.Intent
