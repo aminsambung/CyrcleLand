@@ -9,7 +9,7 @@ enum class IslandMode {
     MUSIC
 }
 
-object IslandState {
+object LandState {
     val mode = mutableStateOf(IslandMode.IDLE)
     val musicInfo = mutableStateOf(MusicInfo())
     val isManuallyCollapsed = mutableStateOf(false)
