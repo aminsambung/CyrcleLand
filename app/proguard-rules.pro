@@ -3,7 +3,7 @@
 # ============================================
 
 # Jangan obfuscate data class (untuk state)
--keep class com.example.circelland.IslandState { *; }
+-keep class com.example.circelland.LandState { *; }
 -keep class com.example.circelland.IslandMode { *; }
 -keep class com.example.circelland.MusicInfo { *; }
 -keep class com.example.circelland.Song { *; }
