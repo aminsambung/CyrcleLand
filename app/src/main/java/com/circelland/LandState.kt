@@ -24,17 +24,17 @@ object LandState {
 
     private val handler = Handler(Looper.getMainLooper())
     private var hideRunnable: Runnable? = null
-    private var collapseRunnable: Runnable? = null // <-- Timer baru untuk mengecilkan
+    private var collapseRunnable: Runnable? = null
 
     private const val IDLE_HIDE_DELAY_MS = 5_000L
     private const val PAUSE_HIDE_DELAY_MS = 3_000L
-    private const val AUTO_COLLAPSE_DELAY_MS = 5_000L // <-- Waktu tunggu sebelum mengecil (5 detik)
+    private const val AUTO_COLLAPSE_DELAY_MS = 5_000L // Timer auto-collapse 5 detik
 
     // ==================== VISIBILITY ====================
     fun showIsland() {
         isVisible.value = true
         cancelHideTimer()
-        resetCollapseTimer() // Reset timer setiap kali ada interaksi baru
+        resetCollapseTimer()
     }
 
     fun hideIsland() {
@@ -60,14 +60,11 @@ object LandState {
     }
 
     // ==================== AUTO COLLAPSE TIMER ====================
-    // Fungsi untuk memulai/mengulang timer pengecilan otomatis
     fun resetCollapseTimer() {
         cancelCollapseTimer()
         
-        // Hanya jalankan timer jika sedang dalam mode Music dan sedang membesar (tidak di-collapse)
         if (mode.value == IslandMode.MUSIC && !isManuallyCollapsed.value) {
             collapseRunnable = Runnable {
-                // Jika waktu habis, ubah status jadi collapsed
                 if (!isManuallyCollapsed.value) {
                     isManuallyCollapsed.value = true
                 }
@@ -109,7 +106,6 @@ object LandState {
         isManuallyCollapsed.value = !isManuallyCollapsed.value
         showIsland()
         
-        // Jika baru di-expand manual, jalankan lagi timer-nya
         if (!isManuallyCollapsed.value) {
             resetCollapseTimer()
         }
@@ -124,7 +120,7 @@ object LandState {
         mode.value = IslandMode.IDLE
         musicInfo.value = MusicInfo()
         isManuallyCollapsed.value = false
-        cancelCollapseTimer()
+        hideIsland() // <-- Pastikan ini memanggil hideIsland
         scheduleHide(IDLE_HIDE_DELAY_MS)
     }
 }
