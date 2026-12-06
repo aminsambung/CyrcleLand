@@ -136,7 +136,7 @@ fun CircelLandUI() {
                                 if (mode == IslandMode.MUSIC) {
                                     MediaControlBridge.playPause()
                                 } else if (mode == IslandMode.IDLE) {
-                                    if (!IslandState.musicInfo.value.isEmpty) {
+                                    if (!LandState.musicInfo.value.isEmpty) {
                                         LandState.showMusic()
                                     }
                                 }
