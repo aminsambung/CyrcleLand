@@ -45,7 +45,7 @@ private val CameraDotGreen = Color(0xFF00E676)
 private val ISLAND_CORNER_RADIUS = 24.dp
 
 // ============================================
-// MAIN UI (Diubah namanya menjadi CircelLandUI)
+// MAIN UI
 // ============================================
 @Composable
 fun CircelLandUI() {
@@ -134,10 +134,10 @@ fun CircelLandUI() {
                                 LandState.toggleCollapse()
                             } else {
                                 if (mode == IslandMode.MUSIC) {
-                                    MediaControlBridge.playPause()
+                                    MusicManager.togglePlayPause(context)
                                 } else if (mode == IslandMode.IDLE) {
                                     if (!LandState.musicInfo.value.isEmpty) {
-                                        LandState.showMusic()
+                                        LandState.updateMusic(LandState.musicInfo.value)
                                     }
                                 }
                             }
@@ -157,8 +157,8 @@ fun CircelLandUI() {
                         onDragEnd = {
                             if (mode == IslandMode.MUSIC) {
                                 when {
-                                    totalDrag < -80f -> MediaControlBridge.skipPrevious()
-                                    totalDrag > 80f -> MediaControlBridge.skipNext()
+                                    totalDrag < -80f -> MusicManager.prev(context)
+                                    totalDrag > 80f -> MusicManager.next(context)
                                 }
                             }
                             totalDrag = 0f
@@ -324,10 +324,9 @@ private fun openMusicApp(context: Context) {
             try { context.startActivity(intent); return } catch (_: Exception) {}
         }
     }
-    // Fallback jika tidak tahu package name
     val fallback = listOf(
         "com.spotify.music", "com.google.android.apps.youtube.music",
-        "com.example.dynamicisland"
+        "com.example.circelland"
     )
     for (pkg in fallback) {
         context.packageManager.getLaunchIntentForPackage(pkg)?.let { intent ->
