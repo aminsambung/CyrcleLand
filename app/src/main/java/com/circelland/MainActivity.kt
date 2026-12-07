@@ -46,10 +46,10 @@ import kotlinx.coroutines.delay
 // ============================================
 // PALET WARNA PREMIUM
 // ============================================
-val BgDark = Color(0xFF0A0A0A) // Hitam pekat
-val SurfaceDark = Color(0xFF1A1A1C) // Kartu abu gelap
-val AccentNeon = Color(0xFF1DB954) // Hijau Spotify
-val AccentGradientEnd = Color(0xFF14833B) // Hijau Gelap
+val BgDark = Color(0xFF0A0A0A)
+val SurfaceDark = Color(0xFF1A1A1C)
+val AccentNeon = Color(0xFF1DB954)
+val AccentGradientEnd = Color(0xFF14833B)
 val TextPrimary = Color(0xFFFFFFFF)
 val TextSecondary = Color(0xFF8E8E93)
 
@@ -57,7 +57,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            // Memaksa aplikasi menggunakan tema gelap
             MaterialTheme(
                 colorScheme = darkColorScheme(
                     background = BgDark,
@@ -95,7 +94,6 @@ fun PremiumMainScreen() {
         }
     }
 
-    // Sinkronisasi state musik & overlay
     LaunchedEffect(Unit) {
         while (true) {
             hasOverlay = Settings.canDrawOverlays(context)
@@ -143,7 +141,7 @@ fun PremiumMainScreen() {
         ) {
             Spacer(Modifier.height(10.dp))
 
-            // ================= KARTU NOW PLAYING (Eksklusif) =================
+            // ================= KARTU NOW PLAYING =================
             val song = currentSong
             Box(
                 modifier = Modifier
@@ -196,7 +194,6 @@ fun PremiumMainScreen() {
 
                     Spacer(Modifier.height(24.dp))
 
-                    // Tombol Kontrol
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -277,7 +274,6 @@ fun PremiumMainScreen() {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(20.dp)) {
-                    // Status Overlay
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -287,9 +283,8 @@ fun PremiumMainScreen() {
                         StatusBadge(isActive = hasOverlay)
                     }
                     Spacer(Modifier.height(16.dp))
-                    Divider(color = Color.White.copy(alpha = 0.05f))
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
                     Spacer(Modifier.height(16.dp))
-                    // Status Service
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
