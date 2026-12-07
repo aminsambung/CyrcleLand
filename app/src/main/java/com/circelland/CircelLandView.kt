@@ -23,7 +23,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -34,6 +33,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -104,7 +104,7 @@ fun CircelLandUI() {
         playlistOpen -> 380.dp
         isCollapsed -> 36.dp
         mode == IslandMode.IDLE -> 36.dp
-        mode == IslandMode.MUSIC -> 80.dp // Sedikit lebih tinggi untuk pita bergelombang
+        mode == IslandMode.MUSIC -> 80.dp // Tinggi untuk pita bergelombang
         else -> 36.dp
     }
 
@@ -230,6 +230,7 @@ fun CircelLandUI() {
 @Composable
 private fun WavyMusicContent(containerWidth: Dp) {
     val music = LandState.musicInfo.value
+    val density = LocalDensity.current
     var progress by remember { mutableFloatStateOf(0f) }
     
     // Update progress musik
@@ -239,63 +240,72 @@ private fun WavyMusicContent(containerWidth: Dp) {
             if (player != null && player.duration > 0) {
                 progress = player.currentPosition.toFloat() / player.duration.toFloat()
             }
-            delay(500) // Update tiap 0.5 detik
+            delay(500) 
         }
     }
 
-    // Fungsi matematika untuk membuat gelombang sinus
-    fun getWaveY(x: Float, width: Float): Float {
-        val amplitude = 8.dp.toPx() // Tinggi gelombang
-        val frequency = 6f // Jumlah lekukan
-        // Menggunakan sin() dengan normalisasi x
-        return (sin((x / width) * frequency * 2 * PI).toFloat() * amplitude)
-    }
+    // Konversi satuan Dp ke Px untuk keperluan kalkulasi gelombang
+    val ampPx = with(density) { 8.dp.toPx() }
+    val startMarginPx = with(density) { 20.dp.toPx() }
+    val endMarginPx = with(density) { 20.dp.toPx() }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val margin = 40.dp // Jarak aman agar album art tidak menyentuh ujung border
         val albumSize = 28.dp
+        val albumSizePx = with(density) { albumSize.toPx() }
+        
+        // Jarak aman album art agar tidak menabrak ujung
+        val margin = 30.dp 
+        val travelWidthDp = containerWidth - (margin * 2) - albumSize
+        val currentXDp = (progress * travelWidthDp.value).dp
+        
+        val currentXPx = with(density) { currentXDp.toPx() }
 
-        // 1. Gambar Pita Bergelombang (Canvas)
+        // Gambar Pita Bergelombang (Canvas)
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val centerY = size.height / 2
-            val startX = 20.dp.toPx()
-            val endX = size.width - 20.dp.toPx()
-            val width = endX - startX
+            val centerY = size.height / 2 + 10.dp.toPx() // Posisi tengah pita
+            val startX = startMarginPx
+            val endX = size.width - endMarginPx
+            val pathWidth = endX - startX
 
-            val path = Path()
-            path.moveTo(startX, centerY + getWaveY(0f, width))
-
-            // Looping untuk menggambar garis gelombang
-            var x = 0f
-            while (x <= width) {
-                val y = centerY + getWaveY(x, width)
-                path.lineTo(startX + x, y)
-                x += 2f // Resolusi gambar (semakin kecil, semakin halus)
+            // Fungsi matematika untuk tinggi gelombang (Y)
+            fun getWaveOffset(x: Float, width: Float): Float {
+                val frequency = 6f // Jumlah lekukan
+                return sin((x / width) * frequency * 2 * PI).toFloat() * ampPx
             }
 
-            // Gambar pita gelombang
+            val path = Path()
+            path.moveTo(startX, centerY + getWaveOffset(0f, pathWidth))
+
+            var x = 0f
+            while (x <= pathWidth) {
+                val y = centerY + getWaveOffset(x, pathWidth)
+                path.lineTo(startX + x, y)
+                x += 2f // Resolusi
+            }
+
+            // Gambar Pita
             drawPath(
                 path = path,
                 color = WavyLineColor,
-                style = Stroke(width = 3.dp.toPx()) // Ketebalan pita
+                style = Stroke(width = 3.dp.toPx())
             )
         }
 
-        // 2. Album Art Berjalan Mengikuti Gelombang
-        val travelWidth = (containerWidth - margin - albumSize).value
-        val currentX = (progress * travelWidth).dp
-        
-        // Hitung posisi Y berdasarkan posisi X album art saat ini (agar naik turun seperti polisi tidur)
-        // Konversi Dp ke Px untuk kalkulasi gelombang
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val currentXPx = with(density) { currentX.toPx() }
-        val waveWidthPx = with(density) { (containerWidth - 40.dp).toPx() }
-        val offsetYPx = getWaveY(currentXPx, waveWidthPx)
-        val currentY = with(density) { offsetYPx.toDp() }
+        // Hitung Offset Y Album Art berdasarkan posisi X-nya
+        val offsetYPx = with(density) {
+            val frequency = 6f
+            val pathWidthPx = (containerWidth - 40.dp).toPx()
+            // Kalkulasi Y berdasarkan posisi album saat ini
+            (sin((currentXPx / pathWidthPx) * frequency * 2 * PI).toFloat() * ampPx)
+        }
 
+        // Album Art Berjalan
         Box(
             modifier = Modifier
-                .offset(x = 20.dp + currentX, y = (40.dp - albumSize) + currentY) // Posisi Y disesuaikan dengan gelombang
+                .offset(
+                    x = margin + currentXDp, 
+                    y = 36.dp + with(density) { offsetYPx.toDp() } // Base Y + Wave Y
+                )
         ) {
             RotatingAlbumArt(
                 size = albumSize,
@@ -305,7 +315,7 @@ private fun WavyMusicContent(containerWidth: Dp) {
             )
         }
 
-        // Info Lagu (Diposisikan di atas pita)
+        // Teks Info Lagu
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -328,7 +338,7 @@ private fun WavyMusicContent(containerWidth: Dp) {
 }
 
 // ============================================
-// FUNGSI HELPER LAINNYA (Sama seperti sebelumnya)
+// FUNGSI HELPER LAINNYA
 // ============================================
 @Composable
 private fun PlaylistContent(context: Context) {
