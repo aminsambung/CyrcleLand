@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 // ============================================
@@ -47,7 +49,8 @@ private val CameraDotGreen = Color(0xFF00E676)
 // ============================================
 // RADIUS ISLAND
 // ============================================
-private val ISLAND_CORNER_RADIUS = 24.dp
+private val PILL_CORNER_RADIUS = 18.dp
+private val EXPAND_CORNER_RADIUS = 30.dp // Sudut Google Search
 
 // ============================================
 // STATE KHUSUS UI ISLAND
@@ -60,6 +63,8 @@ fun CircelLandUI() {
     val mode = LandState.mode.value
     val isCollapsed = LandState.shouldShowCollapsed()
     val playlistOpen = isPlaylistExpanded.value
+    val configuration = LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
 
     // Animasi pergerakan kapsul horizontal
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -85,21 +90,36 @@ fun CircelLandUI() {
         rawAlpha
     }
 
-    // DIMENSI DINAMIS
+    // DIMENSI DINAMIS (Gaya Google Search)
     val targetWidth = when {
-        playlistOpen -> 360.dp
+        playlistOpen -> screenWidth - 32.dp // Lebar maksimal dengan margin
         isCollapsed -> 130.dp
         mode == IslandMode.IDLE -> 130.dp
-        mode == IslandMode.MUSIC -> 340.dp
+        mode == IslandMode.MUSIC -> screenWidth - 32.dp // Melebar penuh
         else -> 130.dp
     }
+    
     val targetHeight = when {
         playlistOpen -> 380.dp
         isCollapsed -> 36.dp
         mode == IslandMode.IDLE -> 36.dp
-        mode == IslandMode.MUSIC -> 72.dp
+        mode == IslandMode.MUSIC -> 60.dp // Lebih tinggi & proporsional
         else -> 36.dp
     }
+
+    // Menggunakan radius yang berbeda untuk Pill vs Expand
+    val currentCornerRadius = if (isCollapsed || mode == IslandMode.IDLE) {
+        PILL_CORNER_RADIUS
+    } else {
+        EXPAND_CORNER_RADIUS
+    }
+    
+    // Animasi radius agar perubahan bentuk halus
+    val animatedCornerRadius by animateDpAsState(
+        targetValue = currentCornerRadius,
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = 350f),
+        label = "corner_radius"
+    )
 
     val width by animateDpAsState(
         targetValue = targetWidth,
@@ -118,7 +138,7 @@ fun CircelLandUI() {
         listOf(colorTop.copy(alpha = glassAlpha), colorTop.copy(alpha = glassAlpha * 0.85f))
     }
 
-    val islandShape = RoundedCornerShape(ISLAND_CORNER_RADIUS)
+    val islandShape = RoundedCornerShape(animatedCornerRadius)
 
     Box(
         modifier = Modifier.fillMaxWidth().wrapContentHeight(),
@@ -177,20 +197,15 @@ fun CircelLandUI() {
                         onDragEnd = {
                             LandState.resetCollapseTimer()
                             if (!playlistOpen) {
-                                // Buka Playlist (Bisa dari Pill maupun Expand)
                                 if (mode == IslandMode.MUSIC) {
-                                    // Paksa Island membesar
                                     LandState.isManuallyCollapsed.value = false
                                     isPlaylistExpanded.value = true
                                 }
                             } else {
-                                // Tutup Playlist
                                 isPlaylistExpanded.value = false
                             }
                         },
-                        onVerticalDrag = { _, _ -> 
-                            // Biarkan kosong agar animasi mengikuti state target
-                        }
+                        onVerticalDrag = { _, _ -> }
                     )
                 }
                 // ============================================
@@ -203,29 +218,24 @@ fun CircelLandUI() {
                             onDragStart = { totalDrag = 0f },
                             onDragEnd = {
                                 LandState.resetCollapseTimer()
-                                
-                                // Logika untuk pindah lagu
                                 if (mode == IslandMode.MUSIC) {
                                     when {
                                         totalDrag < -80f -> MusicManager.prev(context)
                                         totalDrag > 80f -> MusicManager.next(context)
                                     }
                                 }
-                                
-                                // 🔥 KUNCI PERBAIKAN: Selalu kembalikan kapsul ke tengah
                                 totalDrag = 0f
                                 dragOffset = 0f 
                             },
                             onHorizontalDrag = { _, dragAmount ->
                                 totalDrag += dragAmount
-                                // Batasi pergeseran maksimal agar tidak keluar layar
                                 val newOffset = dragOffset + (dragAmount * 0.5f)
                                 dragOffset = newOffset.coerceIn(-150f, 150f) 
                             }
                         )
                     }
                 },
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.CenterStart // Konten di-align ke kiri
         ) {
             if (playlistOpen) {
                 PlaylistContent(context)
@@ -233,7 +243,7 @@ fun CircelLandUI() {
                 if (isCollapsed) {
                     if (mode == IslandMode.MUSIC) MiniMusicContent() else IdleContent()
                 } else {
-                    if (mode == IslandMode.MUSIC) MusicContent() else IdleContent()
+                    if (mode == IslandMode.MUSIC) MusicContent(width) else IdleContent()
                 }
             }
         }
@@ -241,7 +251,7 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// PLAYLIST CONTENT (Daftar Lagu)
+// PLAYLIST CONTENT
 // ============================================
 @Composable
 private fun PlaylistContent(context: Context) {
@@ -250,16 +260,14 @@ private fun PlaylistContent(context: Context) {
             .fillMaxSize()
             .padding(vertical = 12.dp)
     ) {
-        // Header Daftar Lagu
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Daftar Lagu", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            // Tombol tutup manual
             Text("✕", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.clickable {
                 LandState.resetCollapseTimer()
                 isPlaylistExpanded.value = false
@@ -276,7 +284,7 @@ private fun PlaylistContent(context: Context) {
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 itemsIndexed(musicList) { index, song ->
                     val isCurrent = LandState.musicInfo.value.title == song.title
@@ -284,26 +292,26 @@ private fun PlaylistContent(context: Context) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(if (isCurrent) Color.White.copy(alpha = 0.15f) else Color.Transparent)
                             .clickable {
                                 LandState.resetCollapseTimer()
                                 MusicManager.playSong(context, index)
                                 isPlaylistExpanded.value = false 
                             }
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = if (isCurrent) "▶️" else "🎵",
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(end = 8.dp)
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(end = 12.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = song.title,
                                 color = if (isCurrent) SpotifyGreen else Color.White,
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -311,7 +319,7 @@ private fun PlaylistContent(context: Context) {
                             Text(
                                 text = song.artist,
                                 color = Color.Gray,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -336,7 +344,7 @@ private fun isDarkColor(colorLong: Long): Boolean {
 @Composable
 private fun IdleContent() {
     Row(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -349,11 +357,11 @@ private fun IdleContent() {
 private fun MiniMusicContent() {
     val music = LandState.musicInfo.value
     Row(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        RotatingAlbumArt(20.dp, music.isPlaying, music.albumArt)
+        RotatingAlbumArt(20.dp, music.isPlaying, music.albumArt, 0f)
         if (music.isPlaying) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val heights = listOf(5.dp, 9.dp, 5.dp)
@@ -368,47 +376,101 @@ private fun MiniMusicContent() {
     }
 }
 
+// ============================================
+// EXPANDED MUSIC CONTENT (Google Search Style)
+// ============================================
 @Composable
-private fun MusicContent() {
+private fun MusicContent(containerWidth: Dp) {
     val music = LandState.musicInfo.value
-    Row(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RotatingAlbumArt(46.dp, music.isPlaying, music.albumArt)
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
+    val albumSize = 44.dp
+    val paddingEdges = 8.dp
+    
+    // State untuk Progress Bar & Animasi
+    var progress by remember { mutableFloatStateOf(0f) }
+    
+    // Timer untuk update progress berdasarkan player
+    LaunchedEffect(music.title, music.isPlaying) {
+        while (true) {
+            val player = MusicManager.player
+            if (player != null && player.duration > 0) {
+                progress = player.currentPosition.toFloat() / player.duration.toFloat()
+            }
+            delay(500) // Update tiap 0.5 detik
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        
+        // 🔥 ANIMASI ALBUM ART BERJALAN SEBAGAI PROGRESS BAR
+        // Album art berjalan dari kiri (8dp) ke kanan (containerWidth - albumSize - 8dp)
+        val travelDistance = (containerWidth - albumSize - (paddingEdges * 2)).value
+        val currentX = (progress * travelDistance).dp
+        
+        Box(
+            modifier = Modifier
+                .offset(x = paddingEdges + currentX, y = (60.dp - albumSize) / 2) // Center vertically
+        ) {
+            RotatingAlbumArt(
+                size = albumSize,
+                isPlaying = music.isPlaying,
+                albumArt = music.albumArt,
+                rotation = 0f // Tidak perlu rotasi karena fungsinya sebagai progress
+            )
+        }
+
+        // Info Lagu (Di tengah, di belakang album art)
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = albumSize + paddingEdges + 16.dp), // Hindari tabrakan dengan album art
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
                 music.title.ifEmpty { "Tidak ada lagu" },
-                color = Color.White, fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold, maxLines = 1,
+                color = Color.White, fontSize = 14.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 music.artist.ifEmpty { "—" },
-                color = Color.Gray, fontSize = 11.sp,
+                color = Color.Gray, fontSize = 12.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(Modifier.width(8.dp))
-        if (music.isPlaying) EqualizerBars()
+
+        // Equalizer di ujung kanan (sebagai hiasan statis)
+        Row(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = paddingEdges + 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (music.isPlaying) EqualizerBars()
+        }
     }
 }
 
+// ============================================
+// ALBUM ART
+// ============================================
 @Composable
-private fun RotatingAlbumArt(size: Dp, isPlaying: Boolean, albumArt: Bitmap?) {
+private fun RotatingAlbumArt(size: Dp, isPlaying: Boolean, albumArt: Bitmap?, rotation: Float) {
+    // Rotasi lambat opsional jika ingin tetap berputar
     val infinite = rememberInfiniteTransition(label = "rotate")
-    val rotation by infinite.animateFloat(
+    val animatedRotation by infinite.animateFloat(
         initialValue = 0f, targetValue = 360f,
         animationSpec = infiniteRepeatable(
             animation = tween(8000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ), label = "rotation"
     )
-    val currentRotation = if (isPlaying) rotation else 0f
+    
+    // Gunakan rotasi animasi jika lagu diputar, jika tidak gunakan 0
+    val currentRotation = if (isPlaying) animatedRotation else 0f
 
     Box(
-        modifier = Modifier.size(size).graphicsLayer { rotationZ = currentRotation }
+        modifier = Modifier.size(size)
+            .graphicsLayer { rotationZ = currentRotation } // Berputar pelan
             .clip(CircleShape).background(SpotifyGreen),
         contentAlignment = Alignment.Center
     ) {
