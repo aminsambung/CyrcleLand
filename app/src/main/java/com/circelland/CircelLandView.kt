@@ -50,7 +50,8 @@ private val CameraDotGreen = Color(0xFF00E676)
 // RADIUS ISLAND
 // ============================================
 private val PILL_CORNER_RADIUS = 18.dp
-private val EXPAND_CORNER_RADIUS = 30.dp
+// Radius besar untuk efek kapsul Google Search
+private val EXPAND_CORNER_RADIUS = 50.dp 
 
 // ============================================
 // STATE KHUSUS UI ISLAND
@@ -85,12 +86,12 @@ fun CircelLandUI() {
 
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(rawAlpha, 0.6f) else rawAlpha
 
-    // DIMENSI ISLAND (Klasik)
+    // DIMENSI ISLAND (Google Search Style)
     val targetWidth = when {
-        playlistOpen -> screenWidth - 32.dp
+        playlistOpen -> screenWidth - 32.dp // Lebar maksimal
         isCollapsed -> 130.dp
         mode == IslandMode.IDLE -> 130.dp
-        mode == IslandMode.MUSIC -> screenWidth - 32.dp
+        mode == IslandMode.MUSIC -> screenWidth - 32.dp // Melebar penuh
         else -> 130.dp
     }
     
@@ -98,10 +99,11 @@ fun CircelLandUI() {
         playlistOpen -> 380.dp
         isCollapsed -> 36.dp
         mode == IslandMode.IDLE -> 36.dp
-        mode == IslandMode.MUSIC -> 68.dp
+        mode == IslandMode.MUSIC -> 56.dp // Tinggi proporsional kapsul
         else -> 36.dp
     }
 
+    // Bentuk Kapsul saat expanded
     val currentCornerRadius = if (isCollapsed || mode == IslandMode.IDLE) PILL_CORNER_RADIUS else EXPAND_CORNER_RADIUS
     
     val animatedCornerRadius by animateDpAsState(
@@ -137,6 +139,9 @@ fun CircelLandUI() {
                     color = Color.White.copy(alpha = if (isDarkColor(LandState.islandColor.value)) maxOf(borderAlpha, 0.25f) else borderAlpha),
                     shape = islandShape
                 )
+                // ============================================
+                // GESTURE: TAP & DOUBLE TAP
+                // ============================================
                 .pointerInput(mode, isCollapsed, playlistOpen) {
                     detectTapGestures(
                         onTap = {
@@ -163,6 +168,9 @@ fun CircelLandUI() {
                         }
                     )
                 }
+                // ============================================
+                // GESTURE: SWIPE VERTIKAL (PLAYLIST)
+                // ============================================
                 .pointerInput(mode, playlistOpen) {
                     detectVerticalDragGestures(
                         onDragEnd = {
@@ -179,6 +187,9 @@ fun CircelLandUI() {
                         onVerticalDrag = { _, _ -> }
                     )
                 }
+                // ============================================
+                // GESTURE: SWIPE HORIZONTAL (NEXT/PREV)
+                // ============================================
                 .pointerInput(mode, playlistOpen) {
                     if (!playlistOpen) {
                         var totalDrag = 0f
@@ -219,7 +230,7 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// MUSIC TIMELINE CONTENT (Tanpa Pita, Album Art Berjalan)
+// MUSIC TIMELINE CONTENT (Google Search Style)
 // ============================================
 @Composable
 private fun MusicTimelineContent(containerWidth: Dp) {
@@ -238,24 +249,24 @@ private fun MusicTimelineContent(containerWidth: Dp) {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val albumSize = 36.dp
-        val margin = 16.dp
+        val albumSize = 40.dp
+        val margin = 8.dp
         
         // Kalkulasi jarak perjalanan album art
         val travelWidthDp = containerWidth - (margin * 2) - albumSize
         val currentXDp = (progress * travelWidthDp.value).dp
 
-        // 1. Teks Info Lagu (Statis di Tengah)
+        // Teks Info Lagu (Statis di Tengah)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = albumSize + 24.dp), // Hindari tabrakan di ujung
+                .padding(horizontal = albumSize + 24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 music.title.ifEmpty { "Tidak ada lagu" },
-                color = Color.White, fontSize = 13.sp,
+                color = Color.White, fontSize = 14.sp,
                 fontWeight = FontWeight.Bold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -266,7 +277,7 @@ private fun MusicTimelineContent(containerWidth: Dp) {
             )
         }
 
-        // 2. Album Art Berjalan (Timeline)
+        // Album Art Berjalan (Timeline)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
