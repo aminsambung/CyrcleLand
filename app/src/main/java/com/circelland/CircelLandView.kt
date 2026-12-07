@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,15 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,16 +38,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlin.math.PI
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 // ============================================
 // WARNA AKSEN
 // ============================================
 private val SpotifyGreen = Color(0xFF1DB954)
 private val CameraDotGreen = Color(0xFF00E676)
-private val WavyLineColor = Color.White.copy(alpha = 0.8f)
 
 // ============================================
 // RADIUS ISLAND
@@ -92,6 +85,7 @@ fun CircelLandUI() {
 
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(rawAlpha, 0.6f) else rawAlpha
 
+    // DIMENSI ISLAND (Klasik)
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
         isCollapsed -> 130.dp
@@ -104,7 +98,7 @@ fun CircelLandUI() {
         playlistOpen -> 380.dp
         isCollapsed -> 36.dp
         mode == IslandMode.IDLE -> 36.dp
-        mode == IslandMode.MUSIC -> 80.dp // Tinggi untuk pita bergelombang
+        mode == IslandMode.MUSIC -> 68.dp
         else -> 36.dp
     }
 
@@ -217,7 +211,7 @@ fun CircelLandUI() {
                 if (isCollapsed) {
                     if (mode == IslandMode.MUSIC) MiniMusicContent() else IdleContent()
                 } else {
-                    if (mode == IslandMode.MUSIC) WavyMusicContent(width) else IdleContent()
+                    if (mode == IslandMode.MUSIC) MusicTimelineContent(width) else IdleContent()
                 }
             }
         }
@@ -225,12 +219,11 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// WAVY MUSIC CONTENT (Pita Bergelombang)
+// MUSIC TIMELINE CONTENT (Tanpa Pita, Album Art Berjalan)
 // ============================================
 @Composable
-private fun WavyMusicContent(containerWidth: Dp) {
+private fun MusicTimelineContent(containerWidth: Dp) {
     val music = LandState.musicInfo.value
-    val density = LocalDensity.current
     var progress by remember { mutableFloatStateOf(0f) }
     
     // Update progress musik
@@ -244,94 +237,46 @@ private fun WavyMusicContent(containerWidth: Dp) {
         }
     }
 
-    // Konversi satuan Dp ke Px untuk keperluan kalkulasi gelombang
-    val ampPx = with(density) { 8.dp.toPx() }
-    val startMarginPx = with(density) { 20.dp.toPx() }
-    val endMarginPx = with(density) { 20.dp.toPx() }
-
     Box(modifier = Modifier.fillMaxSize()) {
-        val albumSize = 28.dp
-        val albumSizePx = with(density) { albumSize.toPx() }
+        val albumSize = 36.dp
+        val margin = 16.dp
         
-        // Jarak aman album art agar tidak menabrak ujung
-        val margin = 30.dp 
+        // Kalkulasi jarak perjalanan album art
         val travelWidthDp = containerWidth - (margin * 2) - albumSize
         val currentXDp = (progress * travelWidthDp.value).dp
-        
-        val currentXPx = with(density) { currentXDp.toPx() }
 
-        // Gambar Pita Bergelombang (Canvas)
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val centerY = size.height / 2 + 10.dp.toPx() // Posisi tengah pita
-            val startX = startMarginPx
-            val endX = size.width - endMarginPx
-            val pathWidth = endX - startX
-
-            // Fungsi matematika untuk tinggi gelombang (Y)
-            fun getWaveOffset(x: Float, width: Float): Float {
-                val frequency = 6f // Jumlah lekukan
-                return sin((x / width) * frequency * 2 * PI).toFloat() * ampPx
-            }
-
-            val path = Path()
-            path.moveTo(startX, centerY + getWaveOffset(0f, pathWidth))
-
-            var x = 0f
-            while (x <= pathWidth) {
-                val y = centerY + getWaveOffset(x, pathWidth)
-                path.lineTo(startX + x, y)
-                x += 2f // Resolusi
-            }
-
-            // Gambar Pita
-            drawPath(
-                path = path,
-                color = WavyLineColor,
-                style = Stroke(width = 3.dp.toPx())
+        // 1. Teks Info Lagu (Statis di Tengah)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = albumSize + 24.dp), // Hindari tabrakan di ujung
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                music.title.ifEmpty { "Tidak ada lagu" },
+                color = Color.White, fontSize = 13.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                music.artist.ifEmpty { "—" },
+                color = Color.Gray, fontSize = 11.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
 
-        // Hitung Offset Y Album Art berdasarkan posisi X-nya
-        val offsetYPx = with(density) {
-            val frequency = 6f
-            val pathWidthPx = (containerWidth - 40.dp).toPx()
-            // Kalkulasi Y berdasarkan posisi album saat ini
-            (sin((currentXPx / pathWidthPx) * frequency * 2 * PI).toFloat() * ampPx)
-        }
-
-        // Album Art Berjalan
+        // 2. Album Art Berjalan (Timeline)
         Box(
             modifier = Modifier
-                .offset(
-                    x = margin + currentXDp, 
-                    y = 36.dp + with(density) { offsetYPx.toDp() } // Base Y + Wave Y
-                )
+                .align(Alignment.CenterStart)
+                .offset(x = margin + currentXDp)
         ) {
             RotatingAlbumArt(
                 size = albumSize,
                 isPlaying = music.isPlaying,
                 albumArt = music.albumArt,
                 rotation = 0f
-            )
-        }
-
-        // Teks Info Lagu
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                music.title.ifEmpty { "Tidak ada lagu" },
-                color = Color.White, fontSize = 14.sp,
-                fontWeight = FontWeight.Bold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                music.artist.ifEmpty { "—" },
-                color = Color.Gray, fontSize = 12.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
     }
