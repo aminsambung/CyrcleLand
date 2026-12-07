@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
 // ============================================
 private val SpotifyGreen = Color(0xFF1DB954)
 private val CameraDotGreen = Color(0xFF00E676)
-private val CameraOuterBlack = Color(0xFF0A0A0A) // <-- TAMBAHAN UNTUK BORDER HITAM
+private val CameraOuterBlack = Color(0xFF0A0A0A)
 private val CircleSize = 48.dp
 
 // ============================================
@@ -62,19 +62,28 @@ fun CircelLandUI() {
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
 
-    // 🔥 ANIMASI PILL BERGERAK KIRI-KANAN
+    // Cek apakah sedang memutar musik
+    val isPlaying = LandState.musicInfo.value.isPlaying
+    val musicExists = !LandState.musicInfo.value.isEmpty
+
+    // 🔥 ANIMASI PILL BERGERAK KIRI-KANAN (Hanya jalan saat musik diputar & mode pill)
     val infiniteTransition = rememberInfiniteTransition(label = "moving_pill")
-    
     val maxDistance = 100f 
-    val animatedX by infiniteTransition.animateFloat(
-        initialValue = -maxDistance,
-        targetValue = maxDistance,
-        animationSpec = infiniteRepeatable(
-            animation = tween(4000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "x_offset"
-    )
+    
+    // Kita matikan animasi jika musik tidak diputar, agar tidak memakan resource
+    val animatedX by if (isPlaying && isCollapsed) {
+        infiniteTransition.animateFloat(
+            initialValue = -maxDistance,
+            targetValue = maxDistance,
+            animationSpec = infiniteRepeatable(
+                animation = tween(4000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "x_offset"
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
 
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val manualOffset by animateFloatAsState(
@@ -92,6 +101,7 @@ fun CircelLandUI() {
     val useGradient = LandState.useGradient.value
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(LandState.glassAlpha.value, 0.6f) else LandState.glassAlpha.value
 
+    // DIMENSI DINAMIS
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
@@ -144,7 +154,6 @@ fun CircelLandUI() {
                 .background(brush = Brush.verticalGradient(colors = gradientColors))
                 .border(
                     width = if (isCollapsed || mode == IslandMode.IDLE) 3.dp else 0.5.dp,
-                    // Variabel CameraOuterBlack sekarang sudah dideklarasikan di atas
                     color = if (isCollapsed || mode == IslandMode.IDLE) CameraOuterBlack else Color.White.copy(alpha = LandState.borderAlpha.value),
                     shape = islandShape
                 )
@@ -160,7 +169,7 @@ fun CircelLandUI() {
                                 if (mode == IslandMode.MUSIC) {
                                     MusicManager.togglePlayPause(context)
                                 } else if (mode == IslandMode.IDLE) {
-                                    if (!LandState.musicInfo.value.isEmpty) LandState.updateMusic(LandState.musicInfo.value)
+                                    if (musicExists) LandState.updateMusic(LandState.musicInfo.value)
                                 }
                             }
                         },
@@ -219,7 +228,10 @@ fun CircelLandUI() {
             if (playlistOpen) {
                 PlaylistContent(context)
             } else {
-                if (isCollapsed || mode == IslandMode.IDLE) {
+                // Jika tidak ada musik dan mode IDLE, biarkan kosong (Overlay akan di-hide oleh Service)
+                if (!musicExists && mode == IslandMode.IDLE) {
+                    // Kosongkan
+                } else if (isCollapsed || mode == IslandMode.IDLE) {
                     if (mode == IslandMode.MUSIC) MiniLensContent() else IdleLensContent()
                 } else {
                     if (mode == IslandMode.MUSIC) MusicTimelineContent(width) else IdleContent()
