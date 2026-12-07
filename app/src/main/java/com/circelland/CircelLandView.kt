@@ -45,7 +45,8 @@ import kotlin.math.roundToInt
 // ============================================
 private val SpotifyGreen = Color(0xFF1DB954)
 private val CameraDotGreen = Color(0xFF00E676)
-private val CircleSize = 48.dp // Ukuran lingkaran pill
+private val CameraOuterBlack = Color(0xFF0A0A0A) // <-- TAMBAHAN UNTUK BORDER HITAM
+private val CircleSize = 48.dp
 
 // ============================================
 // STATE KHUSUS UI ISLAND
@@ -64,20 +65,17 @@ fun CircelLandUI() {
     // 🔥 ANIMASI PILL BERGERAK KIRI-KANAN
     val infiniteTransition = rememberInfiniteTransition(label = "moving_pill")
     
-    // Mengatur jarak pergeseran. (screenWidth / 2) - (CircleSize / 2) - margin
-    // Supaya tidak mentok ujung layar, kita batasi maksimal 100.dp dari tengah
     val maxDistance = 100f 
     val animatedX by infiniteTransition.animateFloat(
         initialValue = -maxDistance,
         targetValue = maxDistance,
         animationSpec = infiniteRepeatable(
-            animation = tween(4000, easing = LinearEasing), // 4 detik bolak-balik
+            animation = tween(4000, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "x_offset"
     )
 
-    // Animasi pergerakan manual (saat di-swipe)
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val manualOffset by animateFloatAsState(
         targetValue = dragOffset,
@@ -89,17 +87,15 @@ fun CircelLandUI() {
         label = "drag_offset"
     )
 
-    // 🔥 WARNA MENGIKUTI PENGATURAN
     val colorTop = Color(LandState.islandColor.value)
     val colorBottom = Color(LandState.islandColorBottom.value)
     val useGradient = LandState.useGradient.value
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(LandState.glassAlpha.value, 0.6f) else LandState.glassAlpha.value
 
-    // DIMENSI DINAMIS
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
-        mode == IslandMode.MUSIC -> screenWidth - 32.dp // Melebar saat mode music expanded
+        mode == IslandMode.MUSIC -> screenWidth - 32.dp
         else -> CircleSize
     }
     
@@ -110,7 +106,6 @@ fun CircelLandUI() {
         else -> CircleSize
     }
 
-    // Bentuk: Lingkaran penuh saat pill, Kapsul saat expanded
     val currentCornerRadius = if (isCollapsed || mode == IslandMode.IDLE) CircleSize / 2 else 28.dp
     
     val animatedCornerRadius by animateDpAsState(
@@ -122,7 +117,6 @@ fun CircelLandUI() {
     val width by animateDpAsState(targetValue = targetWidth, animationSpec = spring(dampingRatio = 0.75f, stiffness = 350f), label = "width")
     val height by animateDpAsState(targetValue = targetHeight, animationSpec = spring(dampingRatio = 0.75f, stiffness = 350f), label = "height")
 
-    // Gradasi warna sesuai settingan
     val gradientColors = if (useGradient) {
         listOf(colorTop.copy(alpha = glassAlpha), colorBottom.copy(alpha = glassAlpha * 0.85f))
     } else {
@@ -135,7 +129,6 @@ fun CircelLandUI() {
         modifier = Modifier.fillMaxWidth().wrapContentHeight(),
         contentAlignment = Alignment.TopCenter 
     ) {
-        // Modifier utama dengan pergeseran animasi (jika collapsed) atau manual (jika expanded)
         val currentOffset = if (isCollapsed || mode == IslandMode.IDLE) {
             animatedX + manualOffset
         } else {
@@ -148,10 +141,10 @@ fun CircelLandUI() {
                 .height(height)
                 .offset { IntOffset(currentOffset.roundToInt(), 0) }
                 .clip(islandShape)
-                // Background menggunakan warna dari setting
                 .background(brush = Brush.verticalGradient(colors = gradientColors))
                 .border(
                     width = if (isCollapsed || mode == IslandMode.IDLE) 3.dp else 0.5.dp,
+                    // Variabel CameraOuterBlack sekarang sudah dideklarasikan di atas
                     color = if (isCollapsed || mode == IslandMode.IDLE) CameraOuterBlack else Color.White.copy(alpha = LandState.borderAlpha.value),
                     shape = islandShape
                 )
@@ -246,7 +239,7 @@ private fun MiniLensContent() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(4.dp) // Padding antara border tebal dengan gambar
+            .padding(4.dp)
             .clip(CircleShape)
             .background(Color.DarkGray),
         contentAlignment = Alignment.Center
