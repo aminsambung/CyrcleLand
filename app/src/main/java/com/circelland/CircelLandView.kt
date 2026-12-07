@@ -43,15 +43,9 @@ import kotlin.math.roundToInt
 // ============================================
 // WARNA AKSEN
 // ============================================
+private val CameraOuterBlack = Color(0xFF0A0A0A)
 private val SpotifyGreen = Color(0xFF1DB954)
 private val CameraDotGreen = Color(0xFF00E676)
-
-// ============================================
-// RADIUS ISLAND
-// ============================================
-private val PILL_CORNER_RADIUS = 18.dp
-// Radius besar untuk efek kapsul Google Search
-private val EXPAND_CORNER_RADIUS = 50.dp 
 
 // ============================================
 // STATE KHUSUS UI ISLAND
@@ -78,33 +72,30 @@ fun CircelLandUI() {
         label = "drag_offset"
     )
 
-    val rawAlpha = LandState.glassAlpha.value
-    val borderAlpha = LandState.borderAlpha.value
     val colorTop = Color(LandState.islandColor.value)
     val colorBottom = Color(LandState.islandColorBottom.value)
     val useGradient = LandState.useGradient.value
+    val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(LandState.glassAlpha.value, 0.6f) else LandState.glassAlpha.value
 
-    val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(rawAlpha, 0.6f) else rawAlpha
-
-    // DIMENSI ISLAND (Google Search Style)
+    // DIMENSI DINAMIS
     val targetWidth = when {
-        playlistOpen -> screenWidth - 32.dp // Lebar maksimal
-        isCollapsed -> 130.dp
-        mode == IslandMode.IDLE -> 130.dp
-        mode == IslandMode.MUSIC -> screenWidth - 32.dp // Melebar penuh
-        else -> 130.dp
+        playlistOpen -> screenWidth - 32.dp
+        isCollapsed -> 44.dp // Ukuran lingkaran pill
+        mode == IslandMode.IDLE -> 44.dp // Ukuran lingkaran idle
+        mode == IslandMode.MUSIC -> screenWidth - 32.dp // Melebar saat mode music
+        else -> 44.dp
     }
     
     val targetHeight = when {
         playlistOpen -> 380.dp
-        isCollapsed -> 36.dp
-        mode == IslandMode.IDLE -> 36.dp
-        mode == IslandMode.MUSIC -> 56.dp // Tinggi proporsional kapsul
-        else -> 36.dp
+        isCollapsed -> 44.dp // Sama dengan lebar agar bulat sempurna
+        mode == IslandMode.IDLE -> 44.dp
+        mode == IslandMode.MUSIC -> 56.dp 
+        else -> 44.dp
     }
 
-    // Bentuk Kapsul saat expanded
-    val currentCornerRadius = if (isCollapsed || mode == IslandMode.IDLE) PILL_CORNER_RADIUS else EXPAND_CORNER_RADIUS
+    // Bentuk: Lingkaran sempurna (50%) saat pill, dan kapsul saat expanded
+    val currentCornerRadius = if (isCollapsed || mode == IslandMode.IDLE) 50.dp else 28.dp
     
     val animatedCornerRadius by animateDpAsState(
         targetValue = currentCornerRadius,
@@ -125,7 +116,8 @@ fun CircelLandUI() {
 
     Box(
         modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-        contentAlignment = Alignment.TopCenter
+        // Posisi diletakkan di tengah atas (Top Center)
+        contentAlignment = Alignment.TopCenter 
     ) {
         Box(
             modifier = Modifier
@@ -133,15 +125,13 @@ fun CircelLandUI() {
                 .height(height)
                 .offset { IntOffset(animatedOffset.roundToInt(), 0) }
                 .clip(islandShape)
+                // Efek kaca/lensa
                 .background(brush = Brush.verticalGradient(colors = gradientColors))
                 .border(
-                    width = 0.5.dp,
-                    color = Color.White.copy(alpha = if (isDarkColor(LandState.islandColor.value)) maxOf(borderAlpha, 0.25f) else borderAlpha),
+                    width = if (isCollapsed || mode == IslandMode.IDLE) 4.dp else 0.5.dp,
+                    color = if (isCollapsed || mode == IslandMode.IDLE) CameraOuterBlack else Color.White.copy(alpha = LandState.borderAlpha.value),
                     shape = islandShape
                 )
-                // ============================================
-                // GESTURE: TAP & DOUBLE TAP
-                // ============================================
                 .pointerInput(mode, isCollapsed, playlistOpen) {
                     detectTapGestures(
                         onTap = {
@@ -168,9 +158,6 @@ fun CircelLandUI() {
                         }
                     )
                 }
-                // ============================================
-                // GESTURE: SWIPE VERTIKAL (PLAYLIST)
-                // ============================================
                 .pointerInput(mode, playlistOpen) {
                     detectVerticalDragGestures(
                         onDragEnd = {
@@ -187,9 +174,6 @@ fun CircelLandUI() {
                         onVerticalDrag = { _, _ -> }
                     )
                 }
-                // ============================================
-                // GESTURE: SWIPE HORIZONTAL (NEXT/PREV)
-                // ============================================
                 .pointerInput(mode, playlistOpen) {
                     if (!playlistOpen) {
                         var totalDrag = 0f
@@ -219,9 +203,11 @@ fun CircelLandUI() {
             if (playlistOpen) {
                 PlaylistContent(context)
             } else {
-                if (isCollapsed) {
-                    if (mode == IslandMode.MUSIC) MiniMusicContent() else IdleContent()
+                if (isCollapsed || mode == IslandMode.IDLE) {
+                    // Mode Lensa Kamera / Vinyl
+                    if (mode == IslandMode.MUSIC) MiniLensContent() else IdleLensContent()
                 } else {
+                    // Mode Expanded (Google Search Style)
                     if (mode == IslandMode.MUSIC) MusicTimelineContent(width) else IdleContent()
                 }
             }
@@ -230,14 +216,57 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// MUSIC TIMELINE CONTENT (Google Search Style)
+// MINI LENS CONTENT (Album Art Berputar di Dalam)
+// ============================================
+@Composable
+private fun MiniLensContent() {
+    val music = LandState.musicInfo.value
+    
+    // Kita menggunakan Box dengan padding 2.dp agar album art menutupi bagian dalam
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(2.dp) // Jarak antara border hitam luar dengan gambar
+            .clip(CircleShape)
+            .background(Color.DarkGray), // Warna dasar jika tidak ada album art
+        contentAlignment = Alignment.Center
+    ) {
+        RotatingAlbumArt(
+            size = 40.dp, 
+            isPlaying = music.isPlaying, 
+            albumArt = music.albumArt, 
+            rotation = 0f,
+            forceRound = true
+        )
+    }
+}
+
+// ============================================
+// IDLE LENS CONTENT (Saat tidak ada lagu)
+// ============================================
+@Composable
+private fun IdleLensContent() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(2.dp)
+            .clip(CircleShape)
+            .background(CameraOuterBlack),
+        contentAlignment = Alignment.Center
+    ) {
+        // Titik hijau kecil di tengah sebagai indikator aktif
+        Box(Modifier.size(8.dp).clip(CircleShape).background(CameraDotGreen))
+    }
+}
+
+// ============================================
+// MUSIC TIMELINE CONTENT (Mode Expanded)
 // ============================================
 @Composable
 private fun MusicTimelineContent(containerWidth: Dp) {
     val music = LandState.musicInfo.value
     var progress by remember { mutableFloatStateOf(0f) }
     
-    // Update progress musik
     LaunchedEffect(music.title, music.isPlaying) {
         while (true) {
             val player = MusicManager.player
@@ -252,11 +281,9 @@ private fun MusicTimelineContent(containerWidth: Dp) {
         val albumSize = 40.dp
         val margin = 8.dp
         
-        // Kalkulasi jarak perjalanan album art
         val travelWidthDp = containerWidth - (margin * 2) - albumSize
         val currentXDp = (progress * travelWidthDp.value).dp
 
-        // Teks Info Lagu (Statis di Tengah)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -277,7 +304,6 @@ private fun MusicTimelineContent(containerWidth: Dp) {
             )
         }
 
-        // Album Art Berjalan (Timeline)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -365,27 +391,13 @@ private fun IdleContent() {
 }
 
 @Composable
-private fun MiniMusicContent() {
-    val music = LandState.musicInfo.value
-    Row(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        RotatingAlbumArt(20.dp, music.isPlaying, music.albumArt, 0f)
-        if (music.isPlaying) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val heights = listOf(5.dp, 9.dp, 5.dp)
-                repeat(3) { i ->
-                    Box(Modifier.padding(horizontal = 1.dp).width(2.dp).height(heights[i]).clip(RoundedCornerShape(1.dp)).background(SpotifyGreen))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RotatingAlbumArt(size: Dp, isPlaying: Boolean, albumArt: Bitmap?, rotation: Float) {
+private fun RotatingAlbumArt(
+    size: Dp, 
+    isPlaying: Boolean, 
+    albumArt: Bitmap?, 
+    rotation: Float,
+    forceRound: Boolean = false
+) {
     val infinite = rememberInfiniteTransition(label = "rotate")
     val animatedRotation by infinite.animateFloat(
         initialValue = 0f, targetValue = 360f,
@@ -394,14 +406,17 @@ private fun RotatingAlbumArt(size: Dp, isPlaying: Boolean, albumArt: Bitmap?, ro
     val currentRotation = if (isPlaying) animatedRotation else 0f
 
     Box(
-        modifier = Modifier.size(size)
+        modifier = Modifier
+            .size(size)
             .graphicsLayer { rotationZ = currentRotation }
-            .clip(CircleShape).background(SpotifyGreen),
+            .clip(if (forceRound) CircleShape else CircleShape) // Selalu bulat
+            .background(if (forceRound) Color.Transparent else SpotifyGreen),
         contentAlignment = Alignment.Center
     ) {
         if (albumArt != null && !albumArt.isRecycled) {
             Image(albumArt.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
         } else {
+            // Jika tidak ada album art, tampilkan icon musik
             Text("🎵", fontSize = (size.value * 0.5f).sp, color = Color.White)
         }
     }
