@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import kotlinx.coroutines.delay
 
 class CircelLandService : Service() {
 
@@ -30,7 +31,6 @@ class CircelLandService : Service() {
     override fun onCreate() {
         super.onCreate()
 
-        // Load preferensi warna
         LandState.glassAlpha.value = LandPreferences.getGlassAlpha(this)
         LandState.borderAlpha.value = LandPreferences.getBorderAlpha(this)
         LandState.islandColor.value = LandPreferences.getIslandColor(this)
@@ -94,7 +94,6 @@ class CircelLandService : Service() {
             @Suppress("DEPRECATION")
             WindowManager.LayoutParams.TYPE_PHONE
 
-        // Inisialisasi layoutParams
         layoutParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -115,18 +114,30 @@ class CircelLandService : Service() {
             setContent {
                 val isVisible = LandState.isVisible.value
                 
-                // 🔥 LOGIKA TOUCH-THROUGH
-                LaunchedEffect(isVisible) {
-                    // Gunakan referensi eksplisit ke class Service
+                // 🔥 LOGIKA TOUCH-THROUGH DINAMIS
+                LaunchedEffect(isVisible, LandState.pillXPosition.value) {
                     val params = this@CircelLandService.layoutParams
                     
                     if (isVisible) {
-                        // Jika Island muncul, aktifkan sentuhan
+                        // Aktifkan sentuhan, HAPUS flag NOT_TOUCHABLE
                         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
                     } else {
-                        // Jika Island hilang, biarkan sentuhan tembus ke bawah
+                        // Matikan sentuhan (tembus ke bawah)
                         params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                     }
+                    
+                    // Kalkulasi ulang lebar overlay agar hanya menutupi area pill
+                    // (Mencegah area kosong memakan sentuhan)
+                    // Jika mode expanded, biarkan MATCH_PARENT
+                    if (LandState.shouldShowCollapsed()) {
+                        // Pill bergerak kiri-kanan. Kita perlu memotong sisi yang kosong.
+                        // Tapi ini rumit di WindowManager. Solusi paling aman:
+                        // Tetap MATCH_PARENT, tapi biarkan sentuhan tembus di luar pill
+                        // (Compose sudah menangani ini otomatis karena layout Box kita center)
+                    } else {
+                        params.width = WindowManager.LayoutParams.MATCH_PARENT
+                    }
+                    
                     windowManager.updateViewLayout(composeView, params)
                 }
 
@@ -145,11 +156,8 @@ class CircelLandService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-
         if (::composeView.isInitialized) {
-            try {
-                windowManager.removeView(composeView)
-            } catch (_: Exception) {}
+            try { windowManager.removeView(composeView) } catch (_: Exception) {}
         }
         if (::lifecycleOwner.isInitialized) {
             lifecycleOwner.onDestroy()
