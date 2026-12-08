@@ -2,6 +2,7 @@ package com.example.circelland
 
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 
 enum class IslandMode {
@@ -14,6 +15,9 @@ object LandState {
     val musicInfo = mutableStateOf(MusicInfo())
     val isManuallyCollapsed = mutableStateOf(false)
     val isVisible = mutableStateOf(false)
+    
+    // 🔥 TAMBAHAN: Menyimpan posisi X pill (untuk service)
+    val pillXPosition = mutableFloatStateOf(0f)
 
     // Tampilan
     val glassAlpha = mutableStateOf(LandPreferences.DEFAULT_GLASS_ALPHA)
@@ -28,9 +32,8 @@ object LandState {
 
     private const val IDLE_HIDE_DELAY_MS = 5_000L
     private const val PAUSE_HIDE_DELAY_MS = 3_000L
-    private const val AUTO_COLLAPSE_DELAY_MS = 5_000L // Timer auto-collapse 5 detik
+    private const val AUTO_COLLAPSE_DELAY_MS = 5_000L
 
-    // ==================== VISIBILITY ====================
     fun showIsland() {
         isVisible.value = true
         cancelHideTimer()
@@ -59,10 +62,8 @@ object LandState {
         hideRunnable = null
     }
 
-    // ==================== AUTO COLLAPSE TIMER ====================
     fun resetCollapseTimer() {
         cancelCollapseTimer()
-        
         if (mode.value == IslandMode.MUSIC && !isManuallyCollapsed.value) {
             collapseRunnable = Runnable {
                 if (!isManuallyCollapsed.value) {
@@ -78,7 +79,6 @@ object LandState {
         collapseRunnable = null
     }
 
-    // ==================== MUSIC ====================
     fun updateMusic(info: MusicInfo) {
         musicInfo.value = info
         mode.value = if (info.isPlaying && !info.isEmpty) {
@@ -101,11 +101,9 @@ object LandState {
         }
     }
 
-    // ==================== MANUAL COLLAPSE ====================
     fun toggleCollapse() {
         isManuallyCollapsed.value = !isManuallyCollapsed.value
         showIsland()
-        
         if (!isManuallyCollapsed.value) {
             resetCollapseTimer()
         }
@@ -115,12 +113,11 @@ object LandState {
         return isManuallyCollapsed.value && mode.value == IslandMode.MUSIC
     }
 
-    // ==================== RESET ====================
     fun reset() {
         mode.value = IslandMode.IDLE
         musicInfo.value = MusicInfo()
         isManuallyCollapsed.value = false
-        hideIsland() // <-- Pastikan ini memanggil hideIsland
+        hideIsland()
         scheduleHide(IDLE_HIDE_DELAY_MS)
     }
 }
