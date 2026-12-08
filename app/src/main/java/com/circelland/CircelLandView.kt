@@ -62,15 +62,12 @@ fun CircelLandUI() {
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
 
-    // Cek apakah sedang memutar musik
     val isPlaying = LandState.musicInfo.value.isPlaying
     val musicExists = !LandState.musicInfo.value.isEmpty
 
-    // 🔥 ANIMASI PILL BERGERAK KIRI-KANAN (Hanya jalan saat musik diputar & mode pill)
     val infiniteTransition = rememberInfiniteTransition(label = "moving_pill")
     val maxDistance = 100f 
     
-    // Kita matikan animasi jika musik tidak diputar, agar tidak memakan resource
     val animatedX by if (isPlaying && isCollapsed) {
         infiniteTransition.animateFloat(
             initialValue = -maxDistance,
@@ -96,12 +93,23 @@ fun CircelLandUI() {
         label = "drag_offset"
     )
 
+    val currentOffset = if (isCollapsed || mode == IslandMode.IDLE) {
+        animatedX + manualOffset
+    } else {
+        manualOffset
+    }
+
+    // 🔥 SIMPAN POSISI X SAAT INI KE LANDSTATE
+    // Agar service bisa tahu di mana pill berada
+    LaunchedEffect(currentOffset, isCollapsed) {
+        LandState.pillXPosition.value = if (isCollapsed) currentOffset else 0f
+    }
+
     val colorTop = Color(LandState.islandColor.value)
     val colorBottom = Color(LandState.islandColorBottom.value)
     val useGradient = LandState.useGradient.value
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(LandState.glassAlpha.value, 0.6f) else LandState.glassAlpha.value
 
-    // DIMENSI DINAMIS
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
@@ -139,12 +147,6 @@ fun CircelLandUI() {
         modifier = Modifier.fillMaxWidth().wrapContentHeight(),
         contentAlignment = Alignment.TopCenter 
     ) {
-        val currentOffset = if (isCollapsed || mode == IslandMode.IDLE) {
-            animatedX + manualOffset
-        } else {
-            manualOffset
-        }
-
         Box(
             modifier = Modifier
                 .width(width)
@@ -228,7 +230,6 @@ fun CircelLandUI() {
             if (playlistOpen) {
                 PlaylistContent(context)
             } else {
-                // Jika tidak ada musik dan mode IDLE, biarkan kosong (Overlay akan di-hide oleh Service)
                 if (!musicExists && mode == IslandMode.IDLE) {
                     // Kosongkan
                 } else if (isCollapsed || mode == IslandMode.IDLE) {
