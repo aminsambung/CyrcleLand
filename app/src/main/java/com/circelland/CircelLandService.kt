@@ -19,7 +19,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import kotlinx.coroutines.delay
 
 class CircelLandService : Service() {
 
@@ -31,11 +30,15 @@ class CircelLandService : Service() {
     override fun onCreate() {
         super.onCreate()
 
+        // Load preferensi
         LandState.glassAlpha.value = LandPreferences.getGlassAlpha(this)
         LandState.borderAlpha.value = LandPreferences.getBorderAlpha(this)
         LandState.islandColor.value = LandPreferences.getIslandColor(this)
         LandState.islandColorBottom.value = LandPreferences.getIslandColorBottom(this)
         LandState.useGradient.value = LandPreferences.getUseGradient(this)
+        
+        // 🔥 Load Gaya Pill
+        LandState.pillStyle.value = LandPreferences.getPillStyle(this)
 
         startForegroundNotification()
         createOverlay()
@@ -114,30 +117,14 @@ class CircelLandService : Service() {
             setContent {
                 val isVisible = LandState.isVisible.value
                 
-                // 🔥 LOGIKA TOUCH-THROUGH DINAMIS
-                LaunchedEffect(isVisible, LandState.pillXPosition.value) {
+                // 🔥 Touch-through logic (agar area kosong tidak memblokir sentuhan)
+                LaunchedEffect(isVisible) {
                     val params = this@CircelLandService.layoutParams
-                    
                     if (isVisible) {
-                        // Aktifkan sentuhan, HAPUS flag NOT_TOUCHABLE
                         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
                     } else {
-                        // Matikan sentuhan (tembus ke bawah)
                         params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                     }
-                    
-                    // Kalkulasi ulang lebar overlay agar hanya menutupi area pill
-                    // (Mencegah area kosong memakan sentuhan)
-                    // Jika mode expanded, biarkan MATCH_PARENT
-                    if (LandState.shouldShowCollapsed()) {
-                        // Pill bergerak kiri-kanan. Kita perlu memotong sisi yang kosong.
-                        // Tapi ini rumit di WindowManager. Solusi paling aman:
-                        // Tetap MATCH_PARENT, tapi biarkan sentuhan tembus di luar pill
-                        // (Compose sudah menangani ini otomatis karena layout Box kita center)
-                    } else {
-                        params.width = WindowManager.LayoutParams.MATCH_PARENT
-                    }
-                    
                     windowManager.updateViewLayout(composeView, params)
                 }
 
