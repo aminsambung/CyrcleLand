@@ -6,78 +6,53 @@ import android.content.SharedPreferences
 object LandPreferences {
     private const val PREFS_NAME = "land_prefs"
     
-    // Nilai Default
-    const val DEFAULT_COLOR = 0xFF1A1A1A // Hitam elegan
+    const val DEFAULT_COLOR = 0xFF1A1A1A
     const val DEFAULT_GLASS_ALPHA = 0.85f
     const val DEFAULT_BORDER_ALPHA = 0.15f
 
-    // Helper untuk SharedPreferences
+    // 🔥 Tambahan: Gaya Pill
+    const val PILL_STYLE_LENS = 0
+    const val PILL_STYLE_MINIMAL = 1
+    const val PILL_STYLE_VINYL = 2
+    const val PILL_STYLE_GOAT = 3
+    const val PILL_STYLE_CHICKEN = 4
+    const val PILL_STYLE_TREX = 5
+    const val PILL_STYLE_TURTLE = 6
+    const val DEFAULT_PILL_STYLE = PILL_STYLE_LENS
+
     private fun getPrefs(context: Context): SharedPreferences {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
 
-    // ================= GETTER =================
-    fun getGlassAlpha(context: Context): Float {
-        return getPrefs(context).getFloat("glass_alpha", DEFAULT_GLASS_ALPHA)
-    }
+    // ... (Fungsi Getter/Setter Glass Alpha, Border, Color, dll tetap sama) ...
+    fun getGlassAlpha(context: Context): Float = getPrefs(context).getFloat("glass_alpha", DEFAULT_GLASS_ALPHA)
+    fun getBorderAlpha(context: Context): Float = getPrefs(context).getFloat("border_alpha", DEFAULT_BORDER_ALPHA)
+    fun getIslandColor(context: Context): Long = getPrefs(context).getLong("land_color", DEFAULT_COLOR)
+    fun getIslandColorBottom(context: Context): Long = getPrefs(context).getLong("land_color_bottom", DEFAULT_COLOR)
+    fun getUseGradient(context: Context): Boolean = getPrefs(context).getBoolean("use_gradient", false)
+    
+    fun setGlassAlpha(context: Context, value: Float) { getPrefs(context).edit().putFloat("glass_alpha", value).apply() }
+    fun setBorderAlpha(context: Context, value: Float) { getPrefs(context).edit().putFloat("border_alpha", value).apply() }
+    fun setIslandColor(context: Context, value: Long) { getPrefs(context).edit().putLong("land_color", value).apply() }
+    fun setIslandColorBottom(context: Context, value: Long) { getPrefs(context).edit().putLong("land_color_bottom", value).apply() }
+    fun setUseGradient(context: Context, value: Boolean) { getPrefs(context).edit().putBoolean("use_gradient", value).apply() }
 
-    fun getBorderAlpha(context: Context): Float {
-        return getPrefs(context).getFloat("border_alpha", DEFAULT_BORDER_ALPHA)
-    }
+    fun getPillStyle(context: Context): Int = getPrefs(context).getInt("pill_style", DEFAULT_PILL_STYLE)
+    fun setPillStyle(context: Context, style: Int) { getPrefs(context).edit().putInt("pill_style", style).apply() }
 
-    fun getIslandColor(context: Context): Long {
-        return getPrefs(context).getLong("land_color", DEFAULT_COLOR)
-    }
-
-    fun getIslandColorBottom(context: Context): Long {
-        return getPrefs(context).getLong("land_color_bottom", DEFAULT_COLOR)
-    }
-
-    fun getUseGradient(context: Context): Boolean {
-        return getPrefs(context).getBoolean("use_gradient", false)
-    }
-
-    // ================= SETTER =================
-    fun setGlassAlpha(context: Context, value: Float) {
-        getPrefs(context).edit().putFloat("glass_alpha", value).apply()
-    }
-
-    fun setBorderAlpha(context: Context, value: Float) {
-        getPrefs(context).edit().putFloat("border_alpha", value).apply()
-    }
-
-    fun setIslandColor(context: Context, value: Long) {
-        getPrefs(context).edit().putLong("land_color", value).apply()
-    }
-
-    fun setIslandColorBottom(context: Context, value: Long) {
-        getPrefs(context).edit().putLong("land_color_bottom", value).apply()
-    }
-
-    fun setUseGradient(context: Context, value: Boolean) {
-        getPrefs(context).edit().putBoolean("use_gradient", value).apply()
-    }
-
-    // ================= RESET =================
     fun resetAll(context: Context) {
         getPrefs(context).edit().clear().apply()
     }
 
-    // ================= DATA CLASS UNTUK PRESET WARNA =================
+    // ... (Data Class dan List COLOR_PRESETS / GRADIENT_PRESETS tetap sama) ...
     data class ColorPreset(val name: String, val color: Long)
-
     data class GradientPreset(val name: String, val colorTop: Long, val colorBottom: Long)
 
-    // ================= DAFTAR WARNA (PRESET) =================
     val COLOR_PRESETS = listOf(
-        ColorPreset("Hitam", 0xFF1A1A1A),
-        ColorPreset("Abu Tua", 0xFF2C2C2E),
-        ColorPreset("Biru", 0xFF0A84FF),
-        ColorPreset("Merah", 0xFFFF3B30),
-        ColorPreset("Hijau", 0xFF30D158),
-        ColorPreset("Ungu", 0xFF5E5CE6),
-        ColorPreset("Oranye", 0xFFFF9500),
-        ColorPreset("Pink", 0xFFFF2D55)
+        ColorPreset("Hitam", 0xFF1A1A1A), ColorPreset("Abu Tua", 0xFF2C2C2E),
+        ColorPreset("Biru", 0xFF0A84FF), ColorPreset("Merah", 0xFFFF3B30),
+        ColorPreset("Hijau", 0xFF30D158), ColorPreset("Ungu", 0xFF5E5CE6),
+        ColorPreset("Oranye", 0xFFFF9500), ColorPreset("Pink", 0xFFFF2D55)
     )
 
     val GRADIENT_PRESETS = listOf(
