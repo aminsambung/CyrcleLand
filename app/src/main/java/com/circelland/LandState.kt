@@ -16,8 +16,11 @@ object LandState {
     val isManuallyCollapsed = mutableStateOf(false)
     val isVisible = mutableStateOf(false)
     
-    // 🔥 TAMBAHAN: Menyimpan posisi X pill (untuk service)
+    // Menyimpan posisi X pill (untuk service agar sentuhan di luar pill tembus)
     val pillXPosition = mutableFloatStateOf(0f)
+
+    // Menyimpan gaya pill yang dipilih (Lensa, Kambing, dll)
+    val pillStyle = mutableStateOf(LandPreferences.DEFAULT_PILL_STYLE)
 
     // Tampilan
     val glassAlpha = mutableStateOf(LandPreferences.DEFAULT_GLASS_ALPHA)
@@ -34,6 +37,7 @@ object LandState {
     private const val PAUSE_HIDE_DELAY_MS = 3_000L
     private const val AUTO_COLLAPSE_DELAY_MS = 5_000L
 
+    // ==================== VISIBILITY ====================
     fun showIsland() {
         isVisible.value = true
         cancelHideTimer()
@@ -62,6 +66,7 @@ object LandState {
         hideRunnable = null
     }
 
+    // ==================== AUTO COLLAPSE TIMER ====================
     fun resetCollapseTimer() {
         cancelCollapseTimer()
         if (mode.value == IslandMode.MUSIC && !isManuallyCollapsed.value) {
@@ -79,6 +84,7 @@ object LandState {
         collapseRunnable = null
     }
 
+    // ==================== MUSIC ====================
     fun updateMusic(info: MusicInfo) {
         musicInfo.value = info
         mode.value = if (info.isPlaying && !info.isEmpty) {
@@ -101,6 +107,7 @@ object LandState {
         }
     }
 
+    // ==================== MANUAL COLLAPSE ====================
     fun toggleCollapse() {
         isManuallyCollapsed.value = !isManuallyCollapsed.value
         showIsland()
@@ -113,6 +120,7 @@ object LandState {
         return isManuallyCollapsed.value && mode.value == IslandMode.MUSIC
     }
 
+    // ==================== RESET ====================
     fun reset() {
         mode.value = IslandMode.IDLE
         musicInfo.value = MusicInfo()
