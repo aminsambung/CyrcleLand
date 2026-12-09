@@ -40,16 +40,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-// ============================================
-// WARNA AKSEN & UKURAN
-// ============================================
 private val SpotifyGreen = Color(0xFF1DB954)
 private val CameraDotGreen = Color(0xFF00E676)
 private val CircleSize = 48.dp
 
-// ============================================
-// STATE KHUSUS UI ISLAND
-// ============================================
 var isPlaylistExpanded = mutableStateOf(false)
 
 @Composable
@@ -58,13 +52,13 @@ fun CircelLandUI() {
     val mode = LandState.mode.value
     val isCollapsed = LandState.shouldShowCollapsed()
     val playlistOpen = isPlaylistExpanded.value
-    val configuration = LocalConfiguration.current
-    val screenWidth = configuration.screenWidthDp.dp
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
 
     val isPlaying = LandState.musicInfo.value.isPlaying
     val musicExists = !LandState.musicInfo.value.isEmpty
+    val currentPillStyle = LandState.pillStyle.value
 
-    // 🔥 ANIMASI PILL BERGERAK KIRI-KANAN
+    // Animasi Pill Berjalan
     val infiniteTransition = rememberInfiniteTransition(label = "moving_pill")
     val maxDistance = 100f 
     
@@ -99,18 +93,15 @@ fun CircelLandUI() {
         manualOffset
     }
 
-    // Simpan posisi X ke LandState agar Service tahu area sentuh
     LaunchedEffect(currentOffset, isCollapsed) {
         LandState.pillXPosition.value = if (isCollapsed) currentOffset else 0f
     }
 
-    // 🔥 AMBIL WARNA DARI PENGATURAN
     val colorTop = Color(LandState.islandColor.value)
     val colorBottom = Color(LandState.islandColorBottom.value)
     val useGradient = LandState.useGradient.value
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(LandState.glassAlpha.value, 0.6f) else LandState.glassAlpha.value
 
-    // DIMENSI DINAMIS
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
@@ -136,7 +127,6 @@ fun CircelLandUI() {
     val width by animateDpAsState(targetValue = targetWidth, animationSpec = spring(dampingRatio = 0.75f, stiffness = 350f), label = "width")
     val height by animateDpAsState(targetValue = targetHeight, animationSpec = spring(dampingRatio = 0.75f, stiffness = 350f), label = "height")
 
-    // Background gradasi
     val gradientColors = if (useGradient) {
         listOf(colorTop.copy(alpha = glassAlpha), colorBottom.copy(alpha = glassAlpha * 0.85f))
     } else {
@@ -156,10 +146,8 @@ fun CircelLandUI() {
                 .offset { IntOffset(currentOffset.roundToInt(), 0) }
                 .clip(islandShape)
                 .background(brush = Brush.verticalGradient(colors = gradientColors))
-                // 🔥 BORDER MENGGUNAKAN WARNA DARI SETTINGAN
                 .border(
                     width = if (isCollapsed || mode == IslandMode.IDLE) 4.dp else 0.5.dp,
-                    // Gunakan colorTop atau colorBottom, BUKAN CameraOuterBlack
                     color = if (isCollapsed || mode == IslandMode.IDLE) colorTop else Color.White.copy(alpha = LandState.borderAlpha.value),
                     shape = islandShape
                 )
@@ -237,7 +225,7 @@ fun CircelLandUI() {
                 if (!musicExists && mode == IslandMode.IDLE) {
                     // Kosongkan
                 } else if (isCollapsed || mode == IslandMode.IDLE) {
-                    if (mode == IslandMode.MUSIC) MiniLensContent() else IdleLensContent()
+                    if (mode == IslandMode.MUSIC) CustomPillContent(colorTop, currentPillStyle) else IdleLensContent()
                 } else {
                     if (mode == IslandMode.MUSIC) MusicTimelineContent(width) else IdleContent()
                 }
@@ -247,112 +235,117 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// MINI LENS CONTENT (Album Art Asli)
+// CUSTOM PILL CONTENT (6 VARIASI)
 // ============================================
 @Composable
-private fun MiniLensContent() {
+private fun CustomPillContent(ringColor: Color, style: Int) {
     val music = LandState.musicInfo.value
-    
-    // Kotak dalam untuk menaruh album art (menutupi area abu-abu)
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(5.dp) // Jarak antara border luar dengan gambar
-            .clip(CircleShape)
-            .background(Color.Black), // Latar belakang gelap jika gambar transparan
-        contentAlignment = Alignment.Center
-    ) {
-        // 🔥 TAMPILKAN GAMBAR ALBUM ASLI JIKA ADA
-        if (music.albumArt != null && !music.albumArt.isRecycled) {
-            RotatingAlbumArt(
-                size = CircleSize - 10.dp,
-                isPlaying = music.isPlaying,
-                albumArt = music.albumArt,
-                rotation = 0f,
-                forceRound = true
-            )
-        } else {
-            // Jika tidak ada album art, tampilkan icon musik
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("🎵", fontSize = 20.sp, color = Color.White)
+
+    // Animasi berjalan untuk hewan
+    val infiniteTransition = rememberInfiniteTransition(label = "walking")
+    val walkCycle by infiniteTransition.animateFloat(
+        0f, 1f, infiniteRepeatable(tween(400, easing = LinearEasing), RepeatMode.Reverse), label = "walk"
+    )
+
+    when (style) {
+        LandPreferences.PILL_STYLE_MINIMAL -> {
+            // 1. Minimalis (Titik berdenyut)
+            Box(
+                modifier = Modifier.fillMaxSize().padding(8.dp).clip(CircleShape).background(ringColor),
+                contentAlignment = Alignment.Center
+            ) {
+                if (music.isPlaying) {
+                    val scale by infiniteTransition.animateFloat(0.8f, 1.2f, infiniteRepeatable(tween(1000), RepeatMode.Reverse), label = "scale")
+                    Box(Modifier.size(8.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape).background(Color.White))
+                }
+            }
+        }
+        LandPreferences.PILL_STYLE_VINYL -> {
+            // 2. Vinyl
+            Box(modifier = Modifier.fillMaxSize().clip(CircleShape).background(Color.Black), contentAlignment = Alignment.Center) {
+                if (music.albumArt != null && !music.albumArt.isRecycled) {
+                    Image(music.albumArt.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                }
+                Box(Modifier.size(10.dp).clip(CircleShape).background(Color.Black))
+            }
+        }
+        LandPreferences.PILL_STYLE_GOAT -> {
+            // 3. Kambing (🐐)
+            Box(modifier = Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFFFFF3E0)), contentAlignment = Alignment.Center) {
+                Text("🐐", fontSize = 28.sp, modifier = Modifier.offset(y = (-2 + (walkCycle * 2)).dp))
+            }
+        }
+        LandPreferences.PILL_STYLE_CHICKEN -> {
+            // 4. Ayam (🐔)
+            Box(modifier = Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFFFFF9C4)), contentAlignment = Alignment.Center) {
+                Text("🐔", fontSize = 28.sp, modifier = Modifier.offset(y = (-2 + (walkCycle * 2)).dp))
+            }
+        }
+        LandPreferences.PILL_STYLE_TREX -> {
+            // 5. T-Rex (🦖)
+            Box(modifier = Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFFE8F5E9)), contentAlignment = Alignment.Center) {
+                Text("🦖", fontSize = 28.sp, modifier = Modifier.offset(y = (-2 + (walkCycle * 2)).dp))
+            }
+        }
+        LandPreferences.PILL_STYLE_TURTLE -> {
+            // 6. Kura-kura (🐢)
+            Box(modifier = Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFFE0F7FA)), contentAlignment = Alignment.Center) {
+                Text("🐢", fontSize = 28.sp, modifier = Modifier.offset(y = (-2 + (walkCycle * 2)).dp))
+            }
+        }
+        else -> {
+            // 0. Lensa Kamera (Default)
+            Box(
+                modifier = Modifier.fillMaxSize().padding(5.dp).clip(CircleShape).background(Color.Black),
+                contentAlignment = Alignment.Center
+            ) {
+                if (music.albumArt != null && !music.albumArt.isRecycled) {
+                    RotatingAlbumArt(size = CircleSize - 10.dp, isPlaying = music.isPlaying, albumArt = music.albumArt, rotation = 0f, forceRound = true)
+                } else {
+                    Text("🎵", fontSize = 20.sp, color = Color.White)
+                }
             }
         }
     }
 }
 
-// ============================================
-// IDLE LENS CONTENT
-// ============================================
+// ... (Fungsi Helper lainnya tetap sama) ...
 @Composable
 private fun IdleLensContent() {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(5.dp)
-            .clip(CircleShape)
-            .background(Color.Black),
+        modifier = Modifier.fillMaxSize().padding(5.dp).clip(CircleShape).background(Color.Black),
         contentAlignment = Alignment.Center
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(CameraDotGreen))
     }
 }
 
-// ============================================
-// FUNGSI HELPER LAINNYA
-// ============================================
 @Composable
 private fun MusicTimelineContent(containerWidth: Dp) {
     val music = LandState.musicInfo.value
     var progress by remember { mutableFloatStateOf(0f) }
-    
     LaunchedEffect(music.title, music.isPlaying) {
         while (true) {
             val player = MusicManager.player
-            if (player != null && player.duration > 0) {
-                progress = player.currentPosition.toFloat() / player.duration.toFloat()
-            }
+            if (player != null && player.duration > 0) progress = player.currentPosition.toFloat() / player.duration.toFloat()
             delay(500) 
         }
     }
-
     Box(modifier = Modifier.fillMaxSize()) {
         val albumSize = 40.dp
         val margin = 8.dp
-        
         val travelWidthDp = containerWidth - (margin * 2) - albumSize
         val currentXDp = (progress * travelWidthDp.value).dp
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = albumSize + 24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxSize().padding(horizontal = albumSize + 24.dp),
+            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                music.title.ifEmpty { "Tidak ada lagu" },
-                color = Color.White, fontSize = 14.sp,
-                fontWeight = FontWeight.Bold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                music.artist.ifEmpty { "—" },
-                color = Color.Gray, fontSize = 11.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
+            Text(music.title.ifEmpty { "Tidak ada lagu" }, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(music.artist.ifEmpty { "—" }, color = Color.Gray, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .offset(x = margin + currentXDp)
-        ) {
-            RotatingAlbumArt(
-                size = albumSize,
-                isPlaying = music.isPlaying,
-                albumArt = music.albumArt,
-                rotation = 0f
-            )
+        Box(modifier = Modifier.align(Alignment.CenterStart).offset(x = margin + currentXDp)) {
+            RotatingAlbumArt(size = albumSize, isPlaying = music.isPlaying, albumArt = music.albumArt, rotation = 0f)
         }
     }
 }
@@ -362,8 +355,7 @@ private fun PlaylistContent(context: Context) {
     Column(modifier = Modifier.fillMaxSize().padding(vertical = 12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Daftar Lagu", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Text("✕", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.clickable {
@@ -371,12 +363,9 @@ private fun PlaylistContent(context: Context) {
             })
         }
         HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
-
         val musicList = MusicManager.songs
         if (musicList.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Belum ada lagu", color = Color.Gray, fontSize = 12.sp)
-            }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Belum ada lagu", color = Color.Gray, fontSize = 12.sp) }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
                 itemsIndexed(musicList) { index, song ->
@@ -392,11 +381,7 @@ private fun PlaylistContent(context: Context) {
                     ) {
                         Text(text = if (isCurrent) "▶️" else "🎵", fontSize = 14.sp, modifier = Modifier.padding(end = 12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = song.title, color = if (isCurrent) SpotifyGreen else Color.White,
-                                fontSize = 13.sp, fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis
-                            )
+                            Text(text = song.title, color = if (isCurrent) SpotifyGreen else Color.White, fontSize = 13.sp, fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(text = song.artist, color = Color.Gray, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -417,8 +402,7 @@ private fun isDarkColor(colorLong: Long): Boolean {
 private fun IdleContent() {
     Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(CameraDotGreen))
         Text("• • •", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
@@ -426,26 +410,16 @@ private fun IdleContent() {
 }
 
 @Composable
-private fun RotatingAlbumArt(
-    size: Dp, 
-    isPlaying: Boolean, 
-    albumArt: Bitmap?, 
-    rotation: Float,
-    forceRound: Boolean = false
-) {
+private fun RotatingAlbumArt(size: Dp, isPlaying: Boolean, albumArt: Bitmap?, rotation: Float, forceRound: Boolean = false) {
     val infinite = rememberInfiniteTransition(label = "rotate")
     val animatedRotation by infinite.animateFloat(
         initialValue = 0f, targetValue = 360f,
         animationSpec = infiniteRepeatable(animation = tween(8000, easing = LinearEasing), repeatMode = RepeatMode.Restart), label = "rotation"
     )
     val currentRotation = if (isPlaying) animatedRotation else 0f
-
     Box(
-        modifier = Modifier
-            .size(size)
-            .graphicsLayer { rotationZ = currentRotation }
-            .clip(CircleShape)
-            .background(if (forceRound) Color.Transparent else SpotifyGreen),
+        modifier = Modifier.size(size).graphicsLayer { rotationZ = currentRotation }
+            .clip(CircleShape).background(if (forceRound) Color.Transparent else SpotifyGreen),
         contentAlignment = Alignment.Center
     ) {
         if (albumArt != null && !albumArt.isRecycled) {
