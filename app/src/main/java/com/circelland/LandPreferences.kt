@@ -10,21 +10,15 @@ object LandPreferences {
     const val DEFAULT_GLASS_ALPHA = 0.85f
     const val DEFAULT_BORDER_ALPHA = 0.15f
 
-    // 🔥 Tambahan: Gaya Pill
-    const val PILL_STYLE_LENS = 0
-    const val PILL_STYLE_MINIMAL = 1
-    const val PILL_STYLE_VINYL = 2
-    const val PILL_STYLE_ZEBRA = 3
-    const val PILL_STYLE_CHICKEN = 4
-    const val PILL_STYLE_TREX = 5
-    const val PILL_STYLE_TURTLE = 6
-    const val DEFAULT_PILL_STYLE = PILL_STYLE_LENS
+    // 🔥 Hanya ada 2 Gaya
+    const val PILL_STYLE_CLASSIC = 0
+    const val PILL_STYLE_ZEBRA = 1
+    const val DEFAULT_PILL_STYLE = PILL_STYLE_CLASSIC
 
     private fun getPrefs(context: Context): SharedPreferences {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
 
-    // ... (Fungsi Getter/Setter Glass Alpha, Border, Color, dll tetap sama) ...
     fun getGlassAlpha(context: Context): Float = getPrefs(context).getFloat("glass_alpha", DEFAULT_GLASS_ALPHA)
     fun getBorderAlpha(context: Context): Float = getPrefs(context).getFloat("border_alpha", DEFAULT_BORDER_ALPHA)
     fun getIslandColor(context: Context): Long = getPrefs(context).getLong("land_color", DEFAULT_COLOR)
@@ -44,7 +38,7 @@ object LandPreferences {
         getPrefs(context).edit().clear().apply()
     }
 
-    // ... (Data Class dan List COLOR_PRESETS / GRADIENT_PRESETS tetap sama) ...
+    // Data Class dan List COLOR_PRESETS / GRADIENT_PRESETS tetap sama
     data class ColorPreset(val name: String, val color: Long)
     data class GradientPreset(val name: String, val colorTop: Long, val colorBottom: Long)
 
