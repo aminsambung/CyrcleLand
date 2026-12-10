@@ -13,6 +13,14 @@ object LandPreferences {
     // 🔥 Hanya ada 2 Gaya
     const val PILL_STYLE_CLASSIC = 0
     const val PILL_STYLE_ZEBRA = 1
+    const val PILL_STYLE_ROBOT = 2
+    const val PILL_STYLE_DOG = 3
+    const val PILL_STYLE_HAMSTER = 4
+    const val PILL_STYLE_POKEMON = 5
+    const val PILL_STYLE_UBUR = 6
+    const val PILL_STYLE_KEONG = 7
+    const val PILL_STYLE_MEN = 8
+
     const val DEFAULT_PILL_STYLE = PILL_STYLE_CLASSIC
 
     private fun getPrefs(context: Context): SharedPreferences {
