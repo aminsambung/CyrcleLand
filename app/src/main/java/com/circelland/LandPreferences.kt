@@ -14,7 +14,7 @@ object LandPreferences {
     const val PILL_STYLE_LENS = 0
     const val PILL_STYLE_MINIMAL = 1
     const val PILL_STYLE_VINYL = 2
-    const val PILL_STYLE_GOAT = 3
+    const val PILL_STYLE_ZEBRA = 3
     const val PILL_STYLE_CHICKEN = 4
     const val PILL_STYLE_TREX = 5
     const val PILL_STYLE_TURTLE = 6
