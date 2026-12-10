@@ -12,7 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +39,12 @@ class SettingsActivity : ComponentActivity() {
 fun SettingsMenuScreen() {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
+
+    // State untuk menampilkan dialog pilihan pill
+    var showPillDialog by remember { mutableStateOf(false) }
+    
+    // State untuk membaca gaya pill saat ini
+    var currentPillStyle by remember { mutableStateOf(LandState.pillStyle.value) }
 
     Scaffold(
         topBar = {
@@ -80,9 +86,24 @@ fun SettingsMenuScreen() {
                 }
             )
 
-            Spacer(Modifier.height(8.dp))
+            // 🔥 TAMBAHAN: Menu Pilihan Gaya Pill
+            SettingsItem(
+                emoji = "🔵",
+                title = "Bentuk Pill",
+                subtitle = when (currentPillStyle) {
+                    LandPreferences.PILL_STYLE_LENS -> "Lensa Kamera"
+                    LandPreferences.PILL_STYLE_MINIMAL -> "Minimalis (Titik)"
+                    LandPreferences.PILL_STYLE_VINYL -> "Piringan Hitam (Vinyl)"
+                    LandPreferences.PILL_STYLE_GOAT -> "Kambing Berjalan"
+                    LandPreferences.PILL_STYLE_CHICKEN -> "Ayam Berjalan"
+                    LandPreferences.PILL_STYLE_TREX -> "T-Rex Berjalan"
+                    LandPreferences.PILL_STYLE_TURTLE -> "Kura-kura Berjalan"
+                    else -> "Lensa Kamera"
+                },
+                onClick = { showPillDialog = true }
+            )
 
-            // Bagian Notifikasi per App DIHAPUS karena sudah tidak relevan
+            Spacer(Modifier.height(8.dp))
 
             SectionHeader("ℹ️ Info")
 
@@ -109,6 +130,9 @@ fun SettingsMenuScreen() {
                     LandState.useGradient.value = false
                     LandState.glassAlpha.value = LandPreferences.DEFAULT_GLASS_ALPHA
                     LandState.borderAlpha.value = LandPreferences.DEFAULT_BORDER_ALPHA
+                    // Reset pill style juga
+                    LandState.pillStyle.value = LandPreferences.DEFAULT_PILL_STYLE
+                    currentPillStyle = LandPreferences.DEFAULT_PILL_STYLE
                 }
             )
 
@@ -124,6 +148,59 @@ fun SettingsMenuScreen() {
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
+    }
+
+    // 🔥 DIALOG PILIHAN GAYA PILL
+    if (showPillDialog) {
+        AlertDialog(
+            onDismissRequest = { showPillDialog = false },
+            title = { Text("Pilih Bentuk Pill", fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    val styles = listOf(
+                        "Lensa Kamera" to LandPreferences.PILL_STYLE_LENS,
+                        "Minimalis (Titik)" to LandPreferences.PILL_STYLE_MINIMAL,
+                        "Vinyl (Piringan)" to LandPreferences.PILL_STYLE_VINYL,
+                        "Kambing 🐐" to LandPreferences.PILL_STYLE_GOAT,
+                        "Ayam 🐔" to LandPreferences.PILL_STYLE_CHICKEN,
+                        "T-Rex 🦖" to LandPreferences.PILL_STYLE_TREX,
+                        "Kura-kura 🐢" to LandPreferences.PILL_STYLE_TURTLE
+                    )
+                    
+                    styles.forEach { (name, style) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    LandPreferences.setPillStyle(context, style)
+                                    LandState.pillStyle.value = style
+                                    currentPillStyle = style
+                                    showPillDialog = false
+                                }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = (currentPillStyle == style),
+                                onClick = {
+                                    LandPreferences.setPillStyle(context, style)
+                                    LandState.pillStyle.value = style
+                                    currentPillStyle = style
+                                    showPillDialog = false
+                                }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(text = name, fontSize = 16.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPillDialog = false }) {
+                    Text("Tutup")
+                }
+            }
+        )
     }
 }
 
