@@ -91,11 +91,18 @@ fun CircelLandUI() {
         label = "drag_offset"
     )
 
-    val currentOffset = if (isLottieStyle) {
+    // 🔥 PERBAIKAN LOGIKA OFFSET: Agar playlist tidak ikut bergerak
+    val currentOffset = if (playlistOpen) {
+        // Jika playlist terbuka, paksa diam di tengah (0f)
+        0f
+    } else if (isLottieStyle && isCollapsed) {
+        // Animasi Lottie hanya berjalan saat posisi Pill (collapsed)
         animatedX 
     } else if (isCollapsed || mode == IslandMode.IDLE) {
+        // Mode Pill klasik
         animatedX + manualOffset
     } else {
+        // Mode Expand (Now Playing), stak di tengah
         manualOffset
     }
 
@@ -108,7 +115,7 @@ fun CircelLandUI() {
     val useGradient = LandState.useGradient.value
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(LandState.glassAlpha.value, 0.6f) else LandState.glassAlpha.value
 
-    // 🔥 UKURAN (Disesuaikan agar muat animasi karakter)
+    // DIMENSI DINAMIS
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
         isLottieStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp 
@@ -119,7 +126,7 @@ fun CircelLandUI() {
     
     val targetHeight = when {
         playlistOpen -> 380.dp
-        isLottieStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp // Dibuat kotak agar animasi tidak gepeng
+        isLottieStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp 
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
         mode == IslandMode.MUSIC -> 56.dp 
         else -> CircleSize
@@ -255,7 +262,7 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// PET OR LENS CONTENT (9 Variasi)
+// PET OR LENS CONTENT
 // ============================================
 @Composable
 private fun PetOrLensContent(ringColor: Color, style: Int) {
