@@ -37,8 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import com.airbnb.lottie.compose.*
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -60,7 +59,6 @@ fun CircelLandUI() {
     val musicExists = !LandState.musicInfo.value.isEmpty
     val currentPillStyle = LandState.pillStyle.value
 
-    // Cek apakah gaya Zebra
     val isZebraStyle = currentPillStyle == LandPreferences.PILL_STYLE_ZEBRA
 
     // ANIMASI BERJALAN (KIRI KE KANAN)
@@ -109,7 +107,6 @@ fun CircelLandUI() {
     val useGradient = LandState.useGradient.value
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(LandState.glassAlpha.value, 0.6f) else LandState.glassAlpha.value
 
-    // UKURAN
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
         isZebraStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp 
@@ -256,21 +253,23 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// PET OR LENS CONTENT (Hanya Zebra & Klasik)
+// PET OR LENS CONTENT (Zebra Lottie & Klasik)
 // ============================================
 @Composable
 private fun PetOrLensContent(ringColor: Color, style: Int) {
     val music = LandState.musicInfo.value
-    val context = LocalContext.current
 
     if (style == LandPreferences.PILL_STYLE_ZEBRA) {
-        // 🔥 GIF ZEBRA
-        AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(R.drawable.zebra) // Pastikan file bernama zebra.gif
-                .crossfade(true)
-                .build(),
-            contentDescription = "Running Zebra",
+        // 🔥 ANIMASI LOTTIE ZEBRA
+        val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.zebra))
+        val progress by animateLottieCompositionAsState(
+            composition = composition,
+            iterations = LottieConstants.IterateForever // Loop terus menerus
+        )
+
+        LottieAnimation(
+            composition = composition,
+            progress = { progress },
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )
