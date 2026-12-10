@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -85,7 +87,24 @@ fun SettingsMenuScreen() {
                 emoji = "🔵",
                 title = "Bentuk Pill",
                 subtitle = when (currentPillStyle) {
-                    LandPreferences.PILL_STYLE_ZEBRA -> "Zebra Berlari"
+                    LandPreferences.PILL_STYLE_ABOT -> "Abot"
+                    LandPreferences.PILL_STYLE_ROBOT -> "Robot"
+                    LandPreferences.PILL_STYLE_DOG -> "Anjing"
+                    LandPreferences.PILL_STYLE_BURGER -> "Burger"
+                    LandPreferences.PILL_STYLE_REDBOT -> "Redbot"
+                    LandPreferences.PILL_STYLE_CATMON -> "Catmon"
+                    LandPreferences.PILL_STYLE_JAMPASIR -> "Jam Pasir"
+                    LandPreferences.PILL_STYLE_SEPEDA -> "Sepeda"
+                    LandPreferences.PILL_STYLE_CRAB -> "Kepiting"
+                    LandPreferences.PILL_STYLE_GURITA -> "Gurita"
+                    LandPreferences.PILL_STYLE_CAT -> "Kucing"
+                    LandPreferences.PILL_STYLE_WOLF -> "Serigala"
+                    LandPreferences.PILL_STYLE_BEAR -> "Beruang"
+                    LandPreferences.PILL_STYLE_BEO -> "Burung Beo"
+                    LandPreferences.PILL_STYLE_BUNGLON -> "Bunglon"
+                    LandPreferences.PILL_STYLE_DARA -> "Dara"
+                    LandPreferences.PILL_STYLE_JEEP -> "Jeep"
+                    LandPreferences.PILL_STYLE_AMBULAN -> "Ambulan"
                     else -> "Klasik (Lensa)"
                 },
                 onClick = { showPillDialog = true }
@@ -133,25 +152,37 @@ fun SettingsMenuScreen() {
         }
     }
 
+    // 🔥 DIALOG PILIHAN GAYA PILL (19 Pilihan)
     if (showPillDialog) {
         AlertDialog(
             onDismissRequest = { showPillDialog = false },
             title = { Text("Pilih Bentuk Pill", fontWeight = FontWeight.Bold) },
             text = {
-                Column {
+                // Menggunakan LazyColumn agar bisa di-scroll karena pilihannya banyak
+                LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
                     val styles = listOf(
                         "Klasik (Lensa)" to LandPreferences.PILL_STYLE_CLASSIC,
-                        "Zebra 🦓" to LandPreferences.PILL_STYLE_ZEBRA,
-                        "Robot 🤖" to LandPreferences.PILL_STYLE_ROBOT,
+                        "Abot 🤖" to LandPreferences.PILL_STYLE_ABOT,
+                        "Robot 👾" to LandPreferences.PILL_STYLE_ROBOT,
                         "Anjing 🐕" to LandPreferences.PILL_STYLE_DOG,
-                        "Hamster 🐹" to LandPreferences.PILL_STYLE_HAMSTER,
-                        "Pokemon ⚡" to LandPreferences.PILL_STYLE_POKEMON,
-                        "Ubur-ubur 🌊" to LandPreferences.PILL_STYLE_UBUR,
-                        "Keong 🐌" to LandPreferences.PILL_STYLE_KEONG,
-                        "Karakter 👤" to LandPreferences.PILL_STYLE_MEN
+                        "Burger 🍔" to LandPreferences.PILL_STYLE_BURGER,
+                        "Redbot 🔴" to LandPreferences.PILL_STYLE_REDBOT,
+                        "Catmon 🐱" to LandPreferences.PILL_STYLE_CATMON,
+                        "Jam Pasir ⏳" to LandPreferences.PILL_STYLE_JAMPASIR,
+                        "Sepeda 🚲" to LandPreferences.PILL_STYLE_SEPEDA,
+                        "Kepiting 🦀" to LandPreferences.PILL_STYLE_CRAB,
+                        "Gurita 🐙" to LandPreferences.PILL_STYLE_GURITA,
+                        "Kucing 🐈" to LandPreferences.PILL_STYLE_CAT,
+                        "Serigala 🐺" to LandPreferences.PILL_STYLE_WOLF,
+                        "Beruang 🐻" to LandPreferences.PILL_STYLE_BEAR,
+                        "Burung Beo 🦜" to LandPreferences.PILL_STYLE_BEO,
+                        "Bunglon 🦎" to LandPreferences.PILL_STYLE_BUNGLON,
+                        "Dara 🕊️" to LandPreferences.PILL_STYLE_DARA,
+                        "Jeep 🚙" to LandPreferences.PILL_STYLE_JEEP,
+                        "Ambulan 🚑" to LandPreferences.PILL_STYLE_AMBULAN
                     )
                     
-                    styles.forEach { (name, style) ->
+                    items(styles) { (name, style) ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -161,7 +192,7 @@ fun SettingsMenuScreen() {
                                     currentPillStyle = style
                                     showPillDialog = false
                                 }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
