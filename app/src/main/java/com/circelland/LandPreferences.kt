@@ -12,14 +12,14 @@ object LandPreferences {
 
     // 🔥 Hanya ada 2 Gaya
     const val PILL_STYLE_CLASSIC = 0
-    const val PILL_STYLE_BOT = 1
+    const val PILL_STYLE_ABOT = 1
     const val PILL_STYLE_ROBOT = 2
     const val PILL_STYLE_DOG = 3
-    const val PILL_STYLE_HAMSTER = 4
-    const val PILL_STYLE_POKEMON = 5
-    const val PILL_STYLE_UBUR = 6
-    const val PILL_STYLE_KEONG = 7
-    const val PILL_STYLE_MEN = 8
+    const val PILL_STYLE_BURGER = 4
+    const val PILL_STYLE_REDBOT = 5
+    const val PILL_STYLE_CATMON = 6
+    const val PILL_STYLE_JAMPASIR = 7
+    const val PILL_STYLE_SEPEDA = 8
 
     // 🔥 10 Karakter Baru
     const val PILL_STYLE_CRAB = 9
@@ -32,8 +32,6 @@ object LandPreferences {
     const val PILL_STYLE_DARA = 16
     const val PILL_STYLE_JEEP = 17
     const val PILL_STYLE_AMBULAN = 18
-
-    const val DEFAULT_PILL_STYLE = PILL_STYLE_CLASSIC
 
     const val DEFAULT_PILL_STYLE = PILL_STYLE_CLASSIC
 
