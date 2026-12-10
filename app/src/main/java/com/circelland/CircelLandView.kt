@@ -59,10 +59,9 @@ fun CircelLandUI() {
     val musicExists = !LandState.musicInfo.value.isEmpty
     val currentPillStyle = LandState.pillStyle.value
 
-    // Cek apakah gaya saat ini BUKAN klasik (berarti animasi Lottie)
     val isLottieStyle = currentPillStyle != LandPreferences.PILL_STYLE_CLASSIC
 
-    // 🔥 ANIMASI BERJALAN (KIRI KE KANAN)
+    // ANIMASI BERJALAN
     val infiniteTransition = rememberInfiniteTransition(label = "moving_pet")
     val maxDistance = (screenWidth.value / 2) - 30f
     
@@ -91,18 +90,13 @@ fun CircelLandUI() {
         label = "drag_offset"
     )
 
-    // 🔥 PERBAIKAN LOGIKA OFFSET: Agar playlist tidak ikut bergerak
     val currentOffset = if (playlistOpen) {
-        // Jika playlist terbuka, paksa diam di tengah (0f)
         0f
     } else if (isLottieStyle && isCollapsed) {
-        // Animasi Lottie hanya berjalan saat posisi Pill (collapsed)
         animatedX 
     } else if (isCollapsed || mode == IslandMode.IDLE) {
-        // Mode Pill klasik
         animatedX + manualOffset
     } else {
-        // Mode Expand (Now Playing), stak di tengah
         manualOffset
     }
 
@@ -115,7 +109,6 @@ fun CircelLandUI() {
     val useGradient = LandState.useGradient.value
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(LandState.glassAlpha.value, 0.6f) else LandState.glassAlpha.value
 
-    // DIMENSI DINAMIS
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
         isLottieStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp 
@@ -162,7 +155,7 @@ fun CircelLandUI() {
                 .offset { IntOffset(currentOffset.roundToInt(), 0) }
                 .then(
                     if (isLottieStyle && (isCollapsed || mode == IslandMode.IDLE)) {
-                        Modifier // Transparan penuh untuk karakter Lottie
+                        Modifier 
                     } else {
                         Modifier
                             .clip(islandShape)
@@ -261,24 +254,33 @@ fun CircelLandUI() {
     }
 }
 
-// ============================================
-// PET OR LENS CONTENT
-// ============================================
 @Composable
 private fun PetOrLensContent(ringColor: Color, style: Int) {
     val music = LandState.musicInfo.value
 
     if (style != LandPreferences.PILL_STYLE_CLASSIC) {
-        // 🔥 MENENTUKAN FILE LOTTIE
+        // 🔥 MENENTUKAN FILE LOTTIE BERDASARKAN VARIABEL BARU
         val lottieResId = when (style) {
-            LandPreferences.PILL_STYLE_ZEBRA -> R.raw.zebra
+            LandPreferences.PILL_STYLE_ABOT -> R.raw.abot
             LandPreferences.PILL_STYLE_ROBOT -> R.raw.robot
             LandPreferences.PILL_STYLE_DOG -> R.raw.dog
-            LandPreferences.PILL_STYLE_HAMSTER -> R.raw.hamster
-            LandPreferences.PILL_STYLE_POKEMON -> R.raw.pokemon
-            LandPreferences.PILL_STYLE_UBUR -> R.raw.ubur
-            LandPreferences.PILL_STYLE_KEONG -> R.raw.keong
-            LandPreferences.PILL_STYLE_MEN -> R.raw.men
+            LandPreferences.PILL_STYLE_BURGER -> R.raw.burger
+            LandPreferences.PILL_STYLE_REDBOT -> R.raw.redbot
+            LandPreferences.PILL_STYLE_CATMON -> R.raw.catmon
+            LandPreferences.PILL_STYLE_JAMPASIR -> R.raw.jampasir
+            LandPreferences.PILL_STYLE_SEPEDA -> R.raw.sepeda
+            
+            LandPreferences.PILL_STYLE_CRAB -> R.raw.crab
+            LandPreferences.PILL_STYLE_GURITA -> R.raw.gurita
+            LandPreferences.PILL_STYLE_CAT -> R.raw.cat
+            LandPreferences.PILL_STYLE_WOLF -> R.raw.wolf
+            LandPreferences.PILL_STYLE_BEAR -> R.raw.bear
+            LandPreferences.PILL_STYLE_BEO -> R.raw.beo
+            LandPreferences.PILL_STYLE_BUNGLON -> R.raw.bunglon
+            LandPreferences.PILL_STYLE_DARA -> R.raw.dara
+            LandPreferences.PILL_STYLE_JEEP -> R.raw.jeep
+            LandPreferences.PILL_STYLE_AMBULAN -> R.raw.ambulan
+            
             else -> R.raw.robot
         }
 
@@ -295,7 +297,7 @@ private fun PetOrLensContent(ringColor: Color, style: Int) {
             contentScale = ContentScale.Fit
         )
     } else {
-        // 🔵 KLASIK (Lensa Kamera)
+        // KLASIK
         Box(
             modifier = Modifier.fillMaxSize().padding(5.dp).clip(CircleShape).background(Color.Black),
             contentAlignment = Alignment.Center
@@ -309,9 +311,7 @@ private fun PetOrLensContent(ringColor: Color, style: Int) {
     }
 }
 
-// ============================================
-// FUNGSI HELPER LAINNYA
-// ============================================
+// ... (Fungsi helper lainnya seperti IdleLensContent, MusicTimelineContent, dll tetap sama persis)
 @Composable
 private fun IdleLensContent() {
     Box(
