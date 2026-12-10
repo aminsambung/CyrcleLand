@@ -30,7 +30,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,7 +41,6 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 private val SpotifyGreen = Color(0xFF1DB954)
 private val CameraDotGreen = Color(0xFF00E676)
@@ -62,8 +60,9 @@ fun CircelLandUI() {
     val musicExists = !LandState.musicInfo.value.isEmpty
     val currentPillStyle = LandState.pillStyle.value
 
+    // Daftar gaya hewan (Termasuk Zebra)
     val isPetStyle = currentPillStyle in listOf(
-        LandPreferences.PILL_STYLE_GOAT,
+        LandPreferences.PILL_STYLE_ZEBRA,
         LandPreferences.PILL_STYLE_CHICKEN,
         LandPreferences.PILL_STYLE_TREX,
         LandPreferences.PILL_STYLE_TURTLE
@@ -117,7 +116,8 @@ fun CircelLandUI() {
 
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
-        isPetStyle && (isCollapsed || mode == IslandMode.IDLE) -> 50.dp // Kotak hewan
+        // 🔥 Ukuran khusus untuk GIF Zebra (Rasio 600x404)
+        isPetStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp 
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
         mode == IslandMode.MUSIC -> screenWidth - 32.dp
         else -> CircleSize
@@ -125,7 +125,8 @@ fun CircelLandUI() {
     
     val targetHeight = when {
         playlistOpen -> 380.dp
-        isPetStyle && (isCollapsed || mode == IslandMode.IDLE) -> 50.dp
+        // 🔥 Ukuran khusus untuk GIF Zebra
+        isPetStyle && (isCollapsed || mode == IslandMode.IDLE) -> 54.dp 
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
         mode == IslandMode.MUSIC -> 56.dp 
         else -> CircleSize
@@ -261,7 +262,7 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// PET OR LENS CONTENT (MENGGUNAKAN GIF)
+// PET OR LENS CONTENT (Menggunakan GIF Coil)
 // ============================================
 @Composable
 private fun PetOrLensContent(ringColor: Color, style: Int) {
@@ -269,23 +270,23 @@ private fun PetOrLensContent(ringColor: Color, style: Int) {
     val context = LocalContext.current
 
     when (style) {
-        LandPreferences.PILL_STYLE_GOAT -> {
-            // 🔥 GIF DOMBA BERJALAN
+        LandPreferences.PILL_STYLE_ZEBRA -> {
+            // 🔥 GIF ZEBRA
             AsyncImage(
                 model = ImageRequest.Builder(context)
-                    .data(R.drawable.sheep) // Pastikan file bernama sheep.gif
+                    .data(R.drawable.zebra) // Pastikan file bernama zebra.gif
                     .crossfade(true)
                     .build(),
-                contentDescription = "Walking Sheep",
+                contentDescription = "Running Zebra",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit
             )
         }
         LandPreferences.PILL_STYLE_CHICKEN -> {
-            // 🔥 GIF AYAM BERJALAN
+            // 🔥 GIF AYAM
             AsyncImage(
                 model = ImageRequest.Builder(context)
-                    .data(R.drawable.chicken) // Pastikan file bernama chicken.gif
+                    .data(R.drawable.chicken) // chicken.gif
                     .crossfade(true)
                     .build(),
                 contentDescription = "Walking Chicken",
@@ -294,10 +295,10 @@ private fun PetOrLensContent(ringColor: Color, style: Int) {
             )
         }
         LandPreferences.PILL_STYLE_TREX -> {
-            // 🔥 GIF T-REX BERJALAN
+            // 🔥 GIF T-REX
             AsyncImage(
                 model = ImageRequest.Builder(context)
-                    .data(R.drawable.trex) // Pastikan file bernama trex.gif
+                    .data(R.drawable.trex) // trex.gif
                     .crossfade(true)
                     .build(),
                 contentDescription = "Walking T-Rex",
@@ -306,10 +307,10 @@ private fun PetOrLensContent(ringColor: Color, style: Int) {
             )
         }
         LandPreferences.PILL_STYLE_TURTLE -> {
-            // 🔥 GIF KURA-KURA BERJALAN
+            // 🔥 GIF KURA-KURA
             AsyncImage(
                 model = ImageRequest.Builder(context)
-                    .data(R.drawable.turtle) // Pastikan file bernama turtle.gif
+                    .data(R.drawable.turtle) // turtle.gif
                     .crossfade(true)
                     .build(),
                 contentDescription = "Walking Turtle",
@@ -338,6 +339,7 @@ private fun PetOrLensContent(ringColor: Color, style: Int) {
             }
         }
         else -> {
+            // Lensa Kamera
             Box(
                 modifier = Modifier.fillMaxSize().padding(5.dp).clip(CircleShape).background(Color.Black),
                 contentAlignment = Alignment.Center
@@ -352,7 +354,9 @@ private fun PetOrLensContent(ringColor: Color, style: Int) {
     }
 }
 
-// ... (Fungsi Helper lainnya tetap sama)
+// ============================================
+// FUNGSI HELPER LAINNYA
+// ============================================
 @Composable
 private fun IdleLensContent() {
     Box(
