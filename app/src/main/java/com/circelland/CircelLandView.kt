@@ -60,19 +60,14 @@ fun CircelLandUI() {
     val musicExists = !LandState.musicInfo.value.isEmpty
     val currentPillStyle = LandState.pillStyle.value
 
-    // Daftar gaya hewan (Termasuk Zebra)
-    val isPetStyle = currentPillStyle in listOf(
-        LandPreferences.PILL_STYLE_ZEBRA,
-        LandPreferences.PILL_STYLE_CHICKEN,
-        LandPreferences.PILL_STYLE_TREX,
-        LandPreferences.PILL_STYLE_TURTLE
-    )
+    // Cek apakah gaya Zebra
+    val isZebraStyle = currentPillStyle == LandPreferences.PILL_STYLE_ZEBRA
 
     // ANIMASI BERJALAN (KIRI KE KANAN)
     val infiniteTransition = rememberInfiniteTransition(label = "moving_pet")
     val maxDistance = (screenWidth.value / 2) - 30f
     
-    val animatedX by if (isPlaying && isCollapsed && isPetStyle) {
+    val animatedX by if (isPlaying && isCollapsed && isZebraStyle) {
         infiniteTransition.animateFloat(
             initialValue = -maxDistance,
             targetValue = maxDistance,
@@ -97,7 +92,7 @@ fun CircelLandUI() {
         label = "drag_offset"
     )
 
-    val currentOffset = if (isPetStyle) {
+    val currentOffset = if (isZebraStyle) {
         animatedX 
     } else if (isCollapsed || mode == IslandMode.IDLE) {
         animatedX + manualOffset
@@ -114,10 +109,10 @@ fun CircelLandUI() {
     val useGradient = LandState.useGradient.value
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(LandState.glassAlpha.value, 0.6f) else LandState.glassAlpha.value
 
+    // UKURAN
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
-        // 🔥 Ukuran khusus untuk GIF Zebra (Rasio 600x404)
-        isPetStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp 
+        isZebraStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp 
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
         mode == IslandMode.MUSIC -> screenWidth - 32.dp
         else -> CircleSize
@@ -125,8 +120,7 @@ fun CircelLandUI() {
     
     val targetHeight = when {
         playlistOpen -> 380.dp
-        // 🔥 Ukuran khusus untuk GIF Zebra
-        isPetStyle && (isCollapsed || mode == IslandMode.IDLE) -> 54.dp 
+        isZebraStyle && (isCollapsed || mode == IslandMode.IDLE) -> 54.dp 
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
         mode == IslandMode.MUSIC -> 56.dp 
         else -> CircleSize
@@ -161,8 +155,8 @@ fun CircelLandUI() {
                 .height(height)
                 .offset { IntOffset(currentOffset.roundToInt(), 0) }
                 .then(
-                    if (isPetStyle && (isCollapsed || mode == IslandMode.IDLE)) {
-                        Modifier // Transparan penuh untuk hewan
+                    if (isZebraStyle && (isCollapsed || mode == IslandMode.IDLE)) {
+                        Modifier // Transparan penuh untuk Zebra
                     } else {
                         Modifier
                             .clip(islandShape)
@@ -217,7 +211,7 @@ fun CircelLandUI() {
                     )
                 }
                 .pointerInput(mode, playlistOpen) {
-                    if (!playlistOpen && !isPetStyle) {
+                    if (!playlistOpen && !isZebraStyle) {
                         var totalDrag = 0f
                         detectHorizontalDragGestures(
                             onDragStart = { totalDrag = 0f },
@@ -262,101 +256,40 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// PET OR LENS CONTENT (Menggunakan GIF Coil)
+// PET OR LENS CONTENT (Hanya Zebra & Klasik)
 // ============================================
 @Composable
 private fun PetOrLensContent(ringColor: Color, style: Int) {
     val music = LandState.musicInfo.value
     val context = LocalContext.current
 
-    when (style) {
-        LandPreferences.PILL_STYLE_ZEBRA -> {
-            // 🔥 GIF ZEBRA
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(R.drawable.zebra) // Pastikan file bernama zebra.gif
-                    .crossfade(true)
-                    .build(),
-                contentDescription = "Running Zebra",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
-            )
-        }
-        LandPreferences.PILL_STYLE_CHICKEN -> {
-            // 🔥 GIF AYAM
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(R.drawable.chicken) // chicken.gif
-                    .crossfade(true)
-                    .build(),
-                contentDescription = "Walking Chicken",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
-            )
-        }
-        LandPreferences.PILL_STYLE_TREX -> {
-            // 🔥 GIF T-REX
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(R.drawable.trex) // trex.gif
-                    .crossfade(true)
-                    .build(),
-                contentDescription = "Walking T-Rex",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
-            )
-        }
-        LandPreferences.PILL_STYLE_TURTLE -> {
-            // 🔥 GIF KURA-KURA
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(R.drawable.turtle) // turtle.gif
-                    .crossfade(true)
-                    .build(),
-                contentDescription = "Walking Turtle",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
-            )
-        }
-        LandPreferences.PILL_STYLE_MINIMAL -> {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(8.dp).clip(CircleShape).background(ringColor),
-                contentAlignment = Alignment.Center
-            ) {
-                if (music.isPlaying) {
-                    val infinite = rememberInfiniteTransition(label = "pulse")
-                    val scale by infinite.animateFloat(0.8f, 1.2f, infiniteRepeatable(tween(1000), RepeatMode.Reverse), label = "scale")
-                    Box(Modifier.size(8.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape).background(Color.White))
-                }
-            }
-        }
-        LandPreferences.PILL_STYLE_VINYL -> {
-            Box(modifier = Modifier.fillMaxSize().clip(CircleShape).background(Color.Black), contentAlignment = Alignment.Center) {
-                if (music.albumArt != null && !music.albumArt.isRecycled) {
-                    Image(music.albumArt.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
-                }
-                Box(Modifier.size(10.dp).clip(CircleShape).background(Color.Black))
-            }
-        }
-        else -> {
-            // Lensa Kamera
-            Box(
-                modifier = Modifier.fillMaxSize().padding(5.dp).clip(CircleShape).background(Color.Black),
-                contentAlignment = Alignment.Center
-            ) {
-                if (music.albumArt != null && !music.albumArt.isRecycled) {
-                    RotatingAlbumArt(size = CircleSize - 10.dp, isPlaying = music.isPlaying, albumArt = music.albumArt, rotation = 0f, forceRound = true)
-                } else {
-                    Text("🎵", fontSize = 20.sp, color = Color.White)
-                }
+    if (style == LandPreferences.PILL_STYLE_ZEBRA) {
+        // 🔥 GIF ZEBRA
+        AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(R.drawable.zebra) // Pastikan file bernama zebra.gif
+                .crossfade(true)
+                .build(),
+            contentDescription = "Running Zebra",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
+        )
+    } else {
+        // 🔥 KLASIK (Lensa Kamera)
+        Box(
+            modifier = Modifier.fillMaxSize().padding(5.dp).clip(CircleShape).background(Color.Black),
+            contentAlignment = Alignment.Center
+        ) {
+            if (music.albumArt != null && !music.albumArt.isRecycled) {
+                RotatingAlbumArt(size = CircleSize - 10.dp, isPlaying = music.isPlaying, albumArt = music.albumArt, rotation = 0f, forceRound = true)
+            } else {
+                Text("🎵", fontSize = 20.sp, color = Color.White)
             }
         }
     }
 }
 
-// ============================================
-// FUNGSI HELPER LAINNYA
-// ============================================
+// ... (Fungsi Helper lainnya tetap sama)
 @Composable
 private fun IdleLensContent() {
     Box(
