@@ -94,7 +94,7 @@ fun SettingsMenuScreen() {
                     LandPreferences.PILL_STYLE_LENS -> "Lensa Kamera"
                     LandPreferences.PILL_STYLE_MINIMAL -> "Minimalis (Titik)"
                     LandPreferences.PILL_STYLE_VINYL -> "Piringan Hitam (Vinyl)"
-                    LandPreferences.PILL_STYLE_GOAT -> "Kambing Berjalan"
+                    LandPreferences.PILL_STYLE_GOAT -> "Zebra Berjalan"
                     LandPreferences.PILL_STYLE_CHICKEN -> "Ayam Berjalan"
                     LandPreferences.PILL_STYLE_TREX -> "T-Rex Berjalan"
                     LandPreferences.PILL_STYLE_TURTLE -> "Kura-kura Berjalan"
