@@ -59,13 +59,14 @@ fun CircelLandUI() {
     val musicExists = !LandState.musicInfo.value.isEmpty
     val currentPillStyle = LandState.pillStyle.value
 
-    val isZebraStyle = currentPillStyle == LandPreferences.PILL_STYLE_ZEBRA
+    // Cek apakah gaya saat ini BUKAN klasik (berarti animasi Lottie)
+    val isLottieStyle = currentPillStyle != LandPreferences.PILL_STYLE_CLASSIC
 
-    // ANIMASI BERJALAN (KIRI KE KANAN)
+    // 🔥 ANIMASI BERJALAN (KIRI KE KANAN)
     val infiniteTransition = rememberInfiniteTransition(label = "moving_pet")
     val maxDistance = (screenWidth.value / 2) - 30f
     
-    val animatedX by if (isPlaying && isCollapsed && isZebraStyle) {
+    val animatedX by if (isPlaying && isCollapsed && isLottieStyle) {
         infiniteTransition.animateFloat(
             initialValue = -maxDistance,
             targetValue = maxDistance,
@@ -90,7 +91,7 @@ fun CircelLandUI() {
         label = "drag_offset"
     )
 
-    val currentOffset = if (isZebraStyle) {
+    val currentOffset = if (isLottieStyle) {
         animatedX 
     } else if (isCollapsed || mode == IslandMode.IDLE) {
         animatedX + manualOffset
@@ -107,9 +108,10 @@ fun CircelLandUI() {
     val useGradient = LandState.useGradient.value
     val glassAlpha = if (isDarkColor(LandState.islandColor.value)) maxOf(LandState.glassAlpha.value, 0.6f) else LandState.glassAlpha.value
 
+    // 🔥 UKURAN (Disesuaikan agar muat animasi karakter)
     val targetWidth = when {
         playlistOpen -> screenWidth - 32.dp
-        isZebraStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp 
+        isLottieStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp 
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
         mode == IslandMode.MUSIC -> screenWidth - 32.dp
         else -> CircleSize
@@ -117,7 +119,7 @@ fun CircelLandUI() {
     
     val targetHeight = when {
         playlistOpen -> 380.dp
-        isZebraStyle && (isCollapsed || mode == IslandMode.IDLE) -> 54.dp 
+        isLottieStyle && (isCollapsed || mode == IslandMode.IDLE) -> 80.dp // Dibuat kotak agar animasi tidak gepeng
         isCollapsed || mode == IslandMode.IDLE -> CircleSize
         mode == IslandMode.MUSIC -> 56.dp 
         else -> CircleSize
@@ -152,8 +154,8 @@ fun CircelLandUI() {
                 .height(height)
                 .offset { IntOffset(currentOffset.roundToInt(), 0) }
                 .then(
-                    if (isZebraStyle && (isCollapsed || mode == IslandMode.IDLE)) {
-                        Modifier // Transparan penuh untuk Zebra
+                    if (isLottieStyle && (isCollapsed || mode == IslandMode.IDLE)) {
+                        Modifier // Transparan penuh untuk karakter Lottie
                     } else {
                         Modifier
                             .clip(islandShape)
@@ -208,7 +210,7 @@ fun CircelLandUI() {
                     )
                 }
                 .pointerInput(mode, playlistOpen) {
-                    if (!playlistOpen && !isZebraStyle) {
+                    if (!playlistOpen && !isLottieStyle) {
                         var totalDrag = 0f
                         detectHorizontalDragGestures(
                             onDragStart = { totalDrag = 0f },
@@ -253,18 +255,30 @@ fun CircelLandUI() {
 }
 
 // ============================================
-// PET OR LENS CONTENT (Zebra Lottie & Klasik)
+// PET OR LENS CONTENT (9 Variasi)
 // ============================================
 @Composable
 private fun PetOrLensContent(ringColor: Color, style: Int) {
     val music = LandState.musicInfo.value
 
-    if (style == LandPreferences.PILL_STYLE_ZEBRA) {
-        // 🔥 ANIMASI LOTTIE ZEBRA
-        val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.zebra))
+    if (style != LandPreferences.PILL_STYLE_CLASSIC) {
+        // 🔥 MENENTUKAN FILE LOTTIE
+        val lottieResId = when (style) {
+            LandPreferences.PILL_STYLE_ZEBRA -> R.raw.zebra
+            LandPreferences.PILL_STYLE_ROBOT -> R.raw.robot
+            LandPreferences.PILL_STYLE_DOG -> R.raw.dog
+            LandPreferences.PILL_STYLE_HAMSTER -> R.raw.hamster
+            LandPreferences.PILL_STYLE_POKEMON -> R.raw.pokemon
+            LandPreferences.PILL_STYLE_UBUR -> R.raw.ubur
+            LandPreferences.PILL_STYLE_KEONG -> R.raw.keong
+            LandPreferences.PILL_STYLE_MEN -> R.raw.men
+            else -> R.raw.robot
+        }
+
+        val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(lottieResId))
         val progress by animateLottieCompositionAsState(
             composition = composition,
-            iterations = LottieConstants.IterateForever // Loop terus menerus
+            iterations = LottieConstants.IterateForever
         )
 
         LottieAnimation(
@@ -274,7 +288,7 @@ private fun PetOrLensContent(ringColor: Color, style: Int) {
             contentScale = ContentScale.Fit
         )
     } else {
-        // 🔥 KLASIK (Lensa Kamera)
+        // 🔵 KLASIK (Lensa Kamera)
         Box(
             modifier = Modifier.fillMaxSize().padding(5.dp).clip(CircleShape).background(Color.Black),
             contentAlignment = Alignment.Center
@@ -288,7 +302,9 @@ private fun PetOrLensContent(ringColor: Color, style: Int) {
     }
 }
 
-// ... (Fungsi Helper lainnya tetap sama)
+// ============================================
+// FUNGSI HELPER LAINNYA
+// ============================================
 @Composable
 private fun IdleLensContent() {
     Box(
