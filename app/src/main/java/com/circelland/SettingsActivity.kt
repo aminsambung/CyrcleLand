@@ -141,7 +141,14 @@ fun SettingsMenuScreen() {
                 Column {
                     val styles = listOf(
                         "Klasik (Lensa)" to LandPreferences.PILL_STYLE_CLASSIC,
-                        "Zebra Berlari 🦓" to LandPreferences.PILL_STYLE_ZEBRA
+                        "Zebra 🦓" to LandPreferences.PILL_STYLE_ZEBRA,
+                        "Robot 🤖" to LandPreferences.PILL_STYLE_ROBOT,
+                        "Anjing 🐕" to LandPreferences.PILL_STYLE_DOG,
+                        "Hamster 🐹" to LandPreferences.PILL_STYLE_HAMSTER,
+                        "Pokemon ⚡" to LandPreferences.PILL_STYLE_POKEMON,
+                        "Ubur-ubur 🌊" to LandPreferences.PILL_STYLE_UBUR,
+                        "Keong 🐌" to LandPreferences.PILL_STYLE_KEONG,
+                        "Karakter 👤" to LandPreferences.PILL_STYLE_MEN
                     )
                     
                     styles.forEach { (name, style) ->
