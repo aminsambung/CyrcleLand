@@ -40,10 +40,7 @@ fun SettingsMenuScreen() {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
 
-    // State untuk menampilkan dialog pilihan pill
     var showPillDialog by remember { mutableStateOf(false) }
-    
-    // State untuk membaca gaya pill saat ini
     var currentPillStyle by remember { mutableStateOf(LandState.pillStyle.value) }
 
     Scaffold(
@@ -80,25 +77,16 @@ fun SettingsMenuScreen() {
                 title = "Warna Island",
                 subtitle = "Pilih warna / gradient island",
                 onClick = {
-                    context.startActivity(
-                        Intent(context, ColorSettingsActivity::class.java)
-                    )
+                    context.startActivity(Intent(context, ColorSettingsActivity::class.java))
                 }
             )
 
-            // 🔥 TAMBAHAN: Menu Pilihan Gaya Pill
             SettingsItem(
                 emoji = "🔵",
                 title = "Bentuk Pill",
                 subtitle = when (currentPillStyle) {
-                    LandPreferences.PILL_STYLE_LENS -> "Lensa Kamera"
-                    LandPreferences.PILL_STYLE_MINIMAL -> "Minimalis (Titik)"
-                    LandPreferences.PILL_STYLE_VINYL -> "Piringan Hitam (Vinyl)"
-                    LandPreferences.PILL_STYLE_GOAT -> "Zebra Berjalan"
-                    LandPreferences.PILL_STYLE_CHICKEN -> "Ayam Berjalan"
-                    LandPreferences.PILL_STYLE_TREX -> "T-Rex Berjalan"
-                    LandPreferences.PILL_STYLE_TURTLE -> "Kura-kura Berjalan"
-                    else -> "Lensa Kamera"
+                    LandPreferences.PILL_STYLE_ZEBRA -> "Zebra Berlari"
+                    else -> "Klasik (Lensa)"
                 },
                 onClick = { showPillDialog = true }
             )
@@ -112,9 +100,7 @@ fun SettingsMenuScreen() {
                 title = "Tentang",
                 subtitle = "Info developer & versi",
                 onClick = {
-                    context.startActivity(
-                        Intent(context, AboutActivity::class.java)
-                    )
+                    context.startActivity(Intent(context, AboutActivity::class.java))
                 }
             )
 
@@ -130,7 +116,6 @@ fun SettingsMenuScreen() {
                     LandState.useGradient.value = false
                     LandState.glassAlpha.value = LandPreferences.DEFAULT_GLASS_ALPHA
                     LandState.borderAlpha.value = LandPreferences.DEFAULT_BORDER_ALPHA
-                    // Reset pill style juga
                     LandState.pillStyle.value = LandPreferences.DEFAULT_PILL_STYLE
                     currentPillStyle = LandPreferences.DEFAULT_PILL_STYLE
                 }
@@ -142,15 +127,12 @@ fun SettingsMenuScreen() {
                 "Made by Aminsambung",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.Gray,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
     }
 
-    // 🔥 DIALOG PILIHAN GAYA PILL
     if (showPillDialog) {
         AlertDialog(
             onDismissRequest = { showPillDialog = false },
@@ -158,13 +140,8 @@ fun SettingsMenuScreen() {
             text = {
                 Column {
                     val styles = listOf(
-                        "Lensa Kamera" to LandPreferences.PILL_STYLE_LENS,
-                        "Minimalis (Titik)" to LandPreferences.PILL_STYLE_MINIMAL,
-                        "Vinyl (Piringan)" to LandPreferences.PILL_STYLE_VINYL,
-                        "Kambing 🐐" to LandPreferences.PILL_STYLE_GOAT,
-                        "Ayam 🐔" to LandPreferences.PILL_STYLE_CHICKEN,
-                        "T-Rex 🦖" to LandPreferences.PILL_STYLE_TREX,
-                        "Kura-kura 🐢" to LandPreferences.PILL_STYLE_TURTLE
+                        "Klasik (Lensa)" to LandPreferences.PILL_STYLE_CLASSIC,
+                        "Zebra Berlari 🦓" to LandPreferences.PILL_STYLE_ZEBRA
                     )
                     
                     styles.forEach { (name, style) ->
